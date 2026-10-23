@@ -94,21 +94,24 @@ $$
 Sau đó cộng từng phần tử tương ứng:
 
 $$
-\hat{Y}
-=
-\begin{bmatrix}
-x_{11}w_1 + x_{12}w_2 + \dots + x_{1d}w_d + b \\
-x_{21}w_1 + x_{22}w_2 + \dots + x_{2d}w_d + b \\
+\hat{Y} =
+\left[
+\begin{array}{c}
+x_{11}w_1 + x_{12}w_2 + \cdots + x_{1d}w_d + b \\
+x_{21}w_1 + x_{22}w_2 + \cdots + x_{2d}w_d + b \\
 \vdots \\
-x_{N1}w_1 + x_{N2}w_2 + \dots + x_{Nd}w_d + b
-\end{bmatrix}_{N \times 1}
+x_{N1}w_1 + x_{N2}w_2 + \cdots + x_{Nd}w_d + b
+\end{array}
+\right]_{N \times 1}
 =
-\begin{bmatrix}
+\left[
+\begin{array}{c}
 \hat{y}_1 \\
 \hat{y}_2 \\
 \vdots \\
 \hat{y}_N
-\end{bmatrix}_{N \times 1}
+\end{array}
+\right]_{N \times 1}
 $$
 
 ## 3. Nguồn gốc Hàm mất mát (Loss Function Derivation)
