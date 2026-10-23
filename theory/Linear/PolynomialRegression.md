@@ -1,4 +1,3 @@
-
 # Polynomial Regression (Hồi quy đa thức)
 
 Hồi quy đa thức (Polynomial Regression) thực chất là một phương pháp mở rộng không gian đặc trưng để mô hình hóa các mối quan hệ phi tuyến tính (non-linear) giữa đầu vào và đầu ra, nhưng lại giải quyết hoàn toàn bằng bộ máy toán học của Hồi quy tuyến tính (Linear Regression).
@@ -198,7 +197,7 @@ $$
 
 1. **Ánh xạ phi tuyến:** X có kích thước N × d được ánh xạ thành Z có kích thước N × D.
 
-   Bước này cố định, không có tham số học.
+Bước này cố định, không có tham số học.
 
 2. **Nhân ma trận tuyến tính:**
 
@@ -304,8 +303,9 @@ Kích thước: 1 × 1.
 
 Giả sử biến gốc nằm trong khoảng từ 1 đến 100. Khi nâng lên bậc p = 5:
 
-- Cột 1, tương ứng với x¹, có giá trị khoảng 10².
-- Cột 5, tương ứng với x⁵, có giá trị vọt lên tới 10¹⁰.
+\- Cột 1, tương ứng với x¹, có giá trị khoảng 10².
+
+\- Cột 5, tương ứng với x⁵, có giá trị vọt lên tới 10¹⁰.
 
 Khi tính đạo hàm:
 
@@ -393,7 +393,7 @@ $$
 và:
 
 $$
-\operatorname{Var}(\epsilon)
+\mathrm{Var}(\epsilon)
 \=
 \mathbb{E}[\epsilon^2]
 \=
@@ -422,7 +422,7 @@ $$
 Ta muốn tính sai số bình phương kỳ vọng trên dữ liệu mới (Expected Test MSE) tại một điểm x:
 
 $$
-\operatorname{MSE}(x)
+\mathrm{MSE}(x)
 \=
 \mathbb{E}_{\mathcal{D},\epsilon}
 \left[
@@ -567,9 +567,9 @@ $$
 
 ### Kết luận từ công thức Variance ≈ ((D + 1) / N)σ²
 
-- Khi tăng bậc đa thức p, số cột D của ma trận Z tăng lên, dẫn đến Variance có xu hướng tăng theo số chiều trong một số thiết lập. Nếu p tăng đến khi D + 1 = N và ma trận thiết kế có đủ hạng, mô hình có thể nội suy đi qua mọi điểm huấn luyện. Khi đó, Loss trên tập Train có thể bằng 0, nhưng phương sai và sai số trên tập Test có thể lớn.
+\- Khi tăng bậc đa thức p, số cột D của ma trận Z tăng lên, dẫn đến Variance có xu hướng tăng theo số chiều trong một số thiết lập. Nếu p tăng đến khi D + 1 = N và ma trận thiết kế có đủ hạng, mô hình có thể nội suy đi qua mọi điểm huấn luyện. Khi đó, Loss trên tập Train có thể bằng 0, nhưng phương sai và sai số trên tập Test có thể lớn.
 
-- Nếu giữ nguyên bậc p cao nhưng tăng số lượng mẫu dữ liệu N lên rất lớn:
+\- Nếu giữ nguyên bậc p cao nhưng tăng số lượng mẫu dữ liệu N lên rất lớn:
 
 $$
 N \rightarrow \infty
