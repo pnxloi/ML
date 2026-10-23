@@ -196,15 +196,15 @@ Ta cần tính đạo hàm riêng của hàm mất mát $L$ theo $W$ (ký hiệu
 
 - $W$ có kích thước $(d \times 1)$, do đó:
 
-  $$
-  \frac{\partial L}{\partial W} \text{ có kích thước } (d \times 1)
-  $$
+$$
+\frac{\partial L}{\partial W} \text{ có kích thước } (d \times 1)
+$$
 
 - $b$ có kích thước $(1 \times 1)$, do đó:
 
-  $$
-  \frac{\partial L}{\partial b} \text{ có kích thước } (1 \times 1)
-  $$
+$$
+\frac{\partial L}{\partial b} \text{ có kích thước } (1 \times 1)
+$$
 
 ### Bước 4.1: Tính đạo hàm trung gian theo dự đoán $\hat{Y}$ (hoặc sai số $E$)
 
