@@ -180,7 +180,7 @@ Chia trung bình cho $N$ (hoặc $2N$ để triệt tiêu số $2$ khi đạo h�
 
 $$
 L(W, b)
-=
+\=
 \frac{1}{2N}
 \sum_{i=1}^{N}
 (\hat{y}_i - y_i)^2
