@@ -99,7 +99,7 @@ $$
 b\cdot\mathbf{1}_{N\times1}
 $$
 
-Sau đó cộng từng phần tử tương ứng.
+Sau đó cộng từng phần tử tương ứng:
 
 $$
 \hat{Y}
@@ -156,7 +156,11 @@ P(y^{(i)}\mid x^{(i)};W,b)
 \=
 \frac{1}{\sqrt{2\pi\sigma^2}}
 \exp\left(
--\frac{(y^{(i)}-\hat{y}^{(i)})^2}{2\sigma^2}
+\frac{
+\-(y^{(i)}-\hat{y}^{(i)})^2
+}{
+2\sigma^2
+}
 \right)
 $$
 
@@ -182,7 +186,7 @@ $$
 \ln\left(
 \frac{1}{\sqrt{2\pi\sigma^2}}
 \right)
--
+\-
 \frac{1}{2\sigma^2}
 \sum_{i=1}^{N}
 (y^{(i)}-\hat{y}^{(i)})^2
@@ -257,12 +261,22 @@ Có 2 cách để mô hình "học" (tìm ra \(W\) và \(b\) tối ưu sao cho \
 
 ## Cách 1: Học lặp bằng Gradient Descent (Dùng Đạo hàm chuỗi)
 
-Ta cần tính đạo hàm riêng của hàm mất mát \(L\) theo \(W\) (ký hiệu \(\frac{\partial L}{\partial W}\)) và theo \(b\) (ký hiệu \(\frac{\partial L}{\partial b}\)).
+Ta cần tính đạo hàm riêng của hàm mất mát \(L\) theo \(W\), ký hiệu:
+
+$$
+\frac{\partial L}{\partial W}
+$$
+
+và theo \(b\), ký hiệu:
+
+$$
+\frac{\partial L}{\partial b}
+$$
 
 Nguyên tắc vàng của giải tích ma trận: Ma trận gốc có kích thước nào thì đạo hàm của hàm vô hướng theo ma trận đó phải có kích thước y hệt.
 
-- \(W\) có kích thước \((d\times1)\), do đó \(\frac{\partial L}{\partial W}\) phải có kích thước \((d\times1)\).
-- \(b\) có kích thước \((1\times1)\), do đó \(\frac{\partial L}{\partial b}\) phải có kích thước \((1\times1)\).
+- \(W\) có kích thước \((d\times1)\), do đó đạo hàm theo \(W\) có kích thước \((d\times1)\).
+- \(b\) có kích thước \((1\times1)\), do đó đạo hàm theo \(b\) có kích thước \((1\times1)\).
 
 ### Bước 4.1: Tính đạo hàm trung gian theo dự đoán \(\hat{Y}\) (hoặc sai số \(E\))
 
@@ -286,9 +300,9 @@ $$
 \frac{1}{N}(\hat{Y}-Y)
 $$
 
-**Kiểm tra kích thước:** \(\frac{\partial L}{\partial \hat{Y}}\) có kích thước \((N\times1)\).
+**Kiểm tra kích thước:** Đạo hàm theo \(\hat{Y}\) có kích thước \((N\times1)\).
 
-### Bước 4.2: Tính đạo hàm theo trọng số \(W\) (\(\frac{\partial L}{\partial W}\))
+### Bước 4.2: Tính đạo hàm theo trọng số \(W\)
 
 Theo quy tắc chuỗi (Chain Rule), vì:
 
@@ -298,9 +312,9 @@ $$
 XW+b
 $$
 
-Ta có \(\frac{\partial L}{\partial \hat{Y}}\) kích thước \((N\times1)\) và \(X\) kích thước \((N\times d)\).
+Ta có đạo hàm theo \(\hat{Y}\) kích thước \((N\times1)\) và \(X\) kích thước \((N\times d)\).
 
-Làm sao nhân hai ma trận này để ra kích thước \((d\times1)\) của \(W\)? Ta phải chuyển vị \(X\) thành \(X^T\) có kích thước \((d\times N)\), rồi lấy \(X^T\) nhân với \(\frac{\partial L}{\partial \hat{Y}}\):
+Làm sao nhân hai ma trận này để ra kích thước \((d\times1)\) của \(W\)? Ta phải chuyển vị \(X\) thành \(X^T\) có kích thước \((d\times N)\), rồi lấy \(X^T\) nhân với đạo hàm theo \(\hat{Y}\):
 
 $$
 (d\times N)\cdot(N\times1)\rightarrow(d\times1)
@@ -344,7 +358,7 @@ $$
 \frac{1}{N}X^T(XW+b-Y)
 $$
 
-### Bước 4.3: Tính đạo hàm theo hệ số chệch \(b\) (\(\frac{\partial L}{\partial b}\))
+### Bước 4.3: Tính đạo hàm theo hệ số chệch \(b\)
 
 Ở bước Forward, \(b\) được nhân với một vector toàn số \(1\), ký hiệu \(\mathbf{1}_{N\times1}\), để cộng vào \(XW\):
 
@@ -354,7 +368,7 @@ $$
 XW+\mathbf{1}_{N\times1}b
 $$
 
-Do đó, đạo hàm theo \(b\) sẽ là chuyển vị của \(\mathbf{1}_{N\times1}\) nhân với \(\frac{\partial L}{\partial\hat{Y}}\):
+Do đó, đạo hàm theo \(b\) sẽ là chuyển vị của \(\mathbf{1}_{N\times1}\) nhân với đạo hàm theo \(\hat{Y}\):
 
 $$
 \frac{\partial L}{\partial b}
@@ -412,13 +426,13 @@ $$
 [\mathbf{1}_{N\times1}\mid X]
 $$
 
-Kích thước:
+Ma trận này có kích thước:
 
 $$
 \bar{X}\in\mathbb{R}^{N\times(d+1)}
 $$
 
-Gộp bias và trọng số vào một vector tham số:
+Vector tham số gộp:
 
 $$
 \bar{W}
@@ -429,7 +443,7 @@ W
 \end{bmatrix}
 $$
 
-Kích thước:
+có kích thước:
 
 $$
 \bar{W}\in\mathbb{R}^{(d+1)\times1}
@@ -461,15 +475,11 @@ $$
 0
 $$
 
-Khai triển:
-
 $$
 \bar{X}^T\bar{X}\bar{W}-\bar{X}^TY
 \=
 0
 $$
-
-Chuyển vế:
 
 $$
 \bar{X}^T\bar{X}\bar{W}
