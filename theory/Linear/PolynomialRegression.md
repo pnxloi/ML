@@ -523,7 +523,7 @@ Cụm đầu tiên:
 
 $$
 \mathbb{E}[(f-\bar{f})^2]
-=
+\=
 (f-\bar{f})^2
 $$
 
@@ -547,7 +547,7 @@ f(x)-\mathbb{E}[\hat{f}_{\mathcal{D}}(x)]
 \mathbb{E}\left[
 \left(
 \hat{f}_{\mathcal{D}}(x)
--
+\-
 \mathbb{E}[\hat{f}_{\mathcal{D}}(x)]
 \right)^2
 \right]
