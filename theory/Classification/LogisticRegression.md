@@ -100,9 +100,9 @@ Lấy logarit tự nhiên hai vế thu được hàm Hợp lý Logarit (Log-Like
 
 $$\ell(W, b) = \ln L(W, b) = \sum_{i=1}^N \left[ y_i \ln(\hat{y}_i) + (1 - y_i) \ln(1 - \hat{y}_i) \right]$$
 
-Nguyên lý MLE yêu cầu tìm bộ tham số $$(W^*, b^*)$$ tối đa hóa $$\ell(W, b)$$:
+Nguyên lý MLE yêu cầu tìm bộ tham số $$\left(W^{*}, b^{*}\right)$$ tối đa hóa $$\ell(W, b)$$:
 
-$$(W^*, b^*) = \arg\max_{W, b} \ell(W, b) \equiv \arg\min_{W, b} \left[ -\frac{1}{N} \ell(W, b) \right]$$
+$$\left(W^{*}, b^{*}\right) = \arg\max_{W, b} \ell(W, b) \equiv \arg\min_{W, b} \left[ -\frac{1}{N} \ell(W, b) \right]$$
 
 Đặt $$J(W, b) = -\frac{1}{N} \ell(W, b)$$, ta thu được hàm mất mát Binary Cross-Entropy (BCE) chuẩn hóa theo số lượng mẫu:
 
