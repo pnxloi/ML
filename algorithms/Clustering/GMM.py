@@ -1,43 +1,61 @@
 import numpy as np
 
-# Mô hình hỗn hợp Gauss (Gaussian Mixture Model) phân cụm mềm bằng thuật toán EM.
+
+# Mô hình Hỗn hợp Gaussian (GMM) huấn luyện bằng thuật toán EM ổn định số học (Log-Sum-Exp + reg_covar).
 class GaussianMixtureModel:
-    # Khởi tạo số thành phần Gauss n_components, số vòng lặp tối đa và ngưỡng hội tụ log-likelihood.
-    def __init__(self, n_components=3, max_iters=100, tol=1e-3):
+    # Khởi tạo số thành phần K, số vòng EM tối đa, ngưỡng hội tụ và hệ số điều chuẩn hiệp phương sai tránh suy biến.
+    def __init__(self, n_components=3, max_iters=200, tol=1e-4, reg_covar=1e-6, random_state=None):
         self.n_components = n_components
         self.max_iters = max_iters
         self.tol = tol
-        self.weights = None
-        self.means = None
-        self.covs = None
+        self.reg_covar = reg_covar
+        self.random_state = random_state
+        self.weights_ = None      # pi_k (K,)
+        self.means_ = None        # mu_k (K, d)
+        self.covariances_ = None  # Sigma_k (K, d, d)
 
-    # Tối ưu hóa tham số pi, mu, sigma bằng thuật toán Expectation-Maximization.
+    # Tính log mật độ đa biến log N(X | mu_k, Sigma_k) dùng phân rã Cholesky ổn định số học.
+    def _log_gaussian_pdf(self, X, mean, cov):
+        # Hướng dẫn:
+        # 1. Phân rã Cholesky L = np.linalg.cholesky(cov + self.reg_covar * I).
+        # 2. Tính log|Sigma| = 2 * sum(log(diag(L))) và khoảng cách Mahalanobis bằng giải tam giác L z = (X - mean)^T.
+        # 3. Trả về -0.5 * (d * log(2*pi) + log_det + sum(z**2, axis=0)).
+        raise NotImplementedError("Hãy tự cài đặt hàm _log_gaussian_pdf tại đây")
+
+    # E-step: tính ma trận trách nhiệm hậu nghiệm gamma_nk và tổng log-likelihood bằng log-sum-exp.
+    def _e_step(self, X):
+        # Hướng dẫn:
+        # 1. Tính log_prob[n, k] = log(pi_k) + _log_gaussian_pdf(x_n, mu_k, Sigma_k).
+        # 2. Áp dụng log-sum-exp theo trục k để tính log_norm[n] và log_resp = log_prob - log_norm[:, None].
+        # 3. Trả về (np.exp(log_resp), np.sum(log_norm)).
+        raise NotImplementedError("Hãy tự cài đặt hàm _e_step tại đây")
+
+    # M-step: cập nhật trọng số pha trộn pi_k, kỳ vọng mu_k và hiệp phương sai Sigma_k + reg_covar * I.
+    def _m_step(self, X, resp):
+        # Hướng dẫn:
+        # 1. Tính N_k = sum_n resp[n, k] + 1e-10; pi_k = N_k / N; mu_k = (resp[:, k] @ X) / N_k.
+        # 2. Tính Sigma_k = ((X - mu_k).T @ (resp[:, k][:, None] * (X - mu_k))) / N_k + self.reg_covar * np.eye(d).
+        raise NotImplementedError("Hãy tự cài đặt hàm _m_step tại đây")
+
+    # Khớp GMM bằng vòng lặp EM tăng dần hàm cận dưới ELBO cho tới khi log-likelihood hội tụ.
     def fit(self, X):
         # Hướng dẫn:
-        # 1. Khởi tạo ngẫu nhiên weights, means (bằng K-Means), và covs (ma trận đơn vị).
-        # 2. Vòng lặp EM:
-        #    a. E-step: Tính ma trận trách nhiệm gamma_ik = P(c_k | x_i) bằng Gaussian PDF và weights.
-        #    b. M-step: Cập nhật weights, means, covs dựa trên ma trận trách nhiệm gamma.
-        #    c. Tính log-likelihood tổng thể và kiểm tra điều kiện dừng khi mức tăng < tol.
-        # 3. Lưu trữ các tham số đã tối ưu.
+        # 1. Khởi tạo means_ (ngẫu nhiên hoặc K-Means), weights_ đều 1/K, covariances_ bằng cov(X).
+        # 2. Lặp _e_step và _m_step; dừng khi |ll_new - ll_old| < self.tol.
         raise NotImplementedError("Hãy tự cài đặt hàm fit tại đây")
 
-    # Tính xác suất hậu nghiệm thuộc về từng thành phần Gauss cho mỗi điểm.
-    def predict_proba(self, X):
+    # Tính tiêu chí chọn mô hình BIC = -2 * log_likelihood + p * log(N) để xác định số cụm K phù hợp.
+    def bic(self, X):
         # Hướng dẫn:
-        # 1. Đánh giá mật độ xác suất của từng mẫu trên k phân phối Gauss.
-        # 2. Nhân với trọng số weights và chuẩn hóa theo hàng.
-        # 3. Trả về ma trận xác suất (n_samples x n_components).
-        raise NotImplementedError("Hãy tự cài đặt hàm predict_proba tại đây")
+        # 1. Đếm số tham số tự do p = (K - 1) + K*d + K*d*(d + 1)/2 và tính -2 * LL(X) + p * log(N).
+        raise NotImplementedError("Hãy tự cài đặt hàm bic tại đây")
 
-    # Gán nhãn cụm có xác suất hậu nghiệm lớn nhất.
+    # Dự đoán phân phối xác suất mềm P(z = k | x) và nhãn cụm cứng argmax.
     def predict(self, X):
         # Hướng dẫn:
-        # 1. Lấy argmax từ predict_proba(X).
-        # 2. Trả về mảng nhãn cụm.
+        # 1. Gọi self._e_step(X) lấy resp và trả về np.argmax(resp, axis=1).
         raise NotImplementedError("Hãy tự cài đặt hàm predict tại đây")
 
 
 if __name__ == "__main__":
-    gmm = GaussianMixtureModel(n_components=2)
-    print('GaussianMixtureModel initialized successfully.')
+    print(GaussianMixtureModel())

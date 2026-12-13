@@ -8,28 +8,40 @@ Kho lưu trữ cá nhân ghi lại quá trình tự học, dẫn xuất toán h�
 
 ## 🎯 Mục tiêu dự án
 
-- **Hiểu bản chất toán học:** Dẫn xuất tường minh từng công thức từ đại số tuyến tính, giải tích ma trận, xác suất thống kê và lý thuyết học tính toán (*Computational Learning Theory – CoLT*).
+- **Hiểu bản chất toán học:** Dẫn xuất tường minh từng công thức từ đại số tuyến tính, giải tích ma trận, xác suất thống kê (Frequentist & Bayesian), tối ưu hóa lồi và lý thuyết học tính toán (*Computational Learning Theory – CoLT*).
 - **Cài đặt từ đầu (*from scratch*):** Triển khai mô hình chỉ với `NumPy`, không sử dụng các hàm `fit()` hoặc `predict()` có sẵn của các thư viện bậc cao.
-- **Kiểm định và trực quan hóa:** Đối chiếu kết quả với `scikit-learn`, đồng thời trực quan hóa hàm mất mát và mặt phẳng phân lớp bằng `Matplotlib`.
+- **Kiểm định và trực quan hóa:** Đối chiếu kết quả với `scikit-learn` (xem thêm [sklearn_practice.ipynb](./sklearn_practice.ipynb)), đồng thời trực quan hóa hàm mất mát và biên quyết định bằng `Matplotlib`.
 
 ---
 
 ## 📂 Cấu trúc Repository
 
 ```text
-├── theory/                     # Ghi chép lý thuyết nền tảng và chứng minh tổng quát
-│   ├── math_foundations/       # Đại số tuyến tính, vi phân ma trận, xác suất
-│   └── learning_theory/        # PAC Learning, VC-Dimension, Generalization Bounds
+├── theory/                             # 68 notebook lý thuyết chuẩn 6 mục (gồm Mục 6: Toán học Đằng sau)
+│   ├── DataPreprocessing/              # Điền khuyết dữ liệu, xử lý mất cân bằng lớp
+│   ├── FeatureEngineering/             # Chuẩn hóa, biến đổi phân phối, tạo & chọn đặc trưng
+│   ├── Optimization/                   # GD, Momentum/Adam/AdamW, Newton/L-BFGS, Coordinate Descent
+│   ├── Linear/                         # OLS/Polynomial, Ridge/Lasso/ElasticNet, Bayesian, GLM
+│   ├── Classification/                 # Logistic, Perceptron, Naive Bayes, LDA, Kernels, SVM/SVR/OC-SVM
+│   ├── InstanceBased/                  # KNN, KD-Tree/Ball Tree, Non-parametric Regression
+│   ├── DecisionTreeEnsemble/           # ID3/C4.5/CART, Random Forest, AdaBoost, GBDT, Modern GBDT, Stacking
+│   ├── GraphicalModels/                # HMM, Bayesian Networks, Belief Propagation, Gaussian Process
+│   ├── Clustering/                     # K-Means/PAM, Hierarchical, DBSCAN/OPTICS, Mean Shift, Spectral, GMM
+│   ├── AssociationAndFrequentPattern/  # Apriori & FP-Growth
+│   ├── AnomalyDetection/               # Isolation Forest, LOF, MCD & Elliptic Envelope
+│   ├── DimensionalReductionAndManifold/# PCA/SVD, Kernel PCA, Isomap/LLE, t-SNE, UMAP, NMF
+│   ├── Deeplearning/                   # MLP/Backprop, Norm/Dropout, CNN, RNN, AE, RBM, GAN, Metaheuristics
+│   ├── ReinforcementLearning/          # MDP, Dynamic Programming, TD (Q-Learning/SARSA), DQN
+│   ├── Semi-Supervised/                # Pseudo-labeling, Graph-based (Label Propagation/Spreading)
+│   ├── ModelEvaluation/                # Validation, HPO/Bayesian Opt, Calibration, SHAP/LIME/PFI
+│   └── MLTheory/                       # PAC Learning, VC-Dimension, Rademacher Complexity
 │
-├── algorithms/                 # Triển khai từng thuật toán cụ thể
-│   ├── linear_models/          # Linear/Logistic Regression, Ridge, Lasso
-│   ├── optimization/           # Gradient Descent, Newton-Raphson, SGD, Adam
-│   ├── trees_and_ensemble/     # Decision Tree, Random Forest, AdaBoost
-│   └── svm/                    # Hard/Soft Margin, Kernel Methods, KKT
-│
-├── LOG.md                      # Nhật ký học tập và tiến độ chi tiết theo ngày
-├── README.md                   # Tổng quan dự án và hướng dẫn thiết lập
-└── requirements.txt            # Danh sách thư viện phụ trợ
+├── algorithms/                         # Khung cài đặt NumPy đồng bộ 1–1 theo theory/ (riêng Linear/ giữ 9 file đã code)
+├── tests/                              # Kiểm thử đơn vị và đối chiếu với scikit-learn
+├── sklearn_practice.ipynb              # Notebook thực hành gọi API scikit-learn với toy datasets
+├── LOG.md                              # Nhật ký học tập và tiến độ chi tiết theo ngày
+├── README.md                           # Tổng quan dự án và bảng tiến độ 68 chủ đề
+└── requirements.txt                    # Danh sách thư viện phụ trợ
 ```
 
 ---
@@ -45,148 +57,100 @@ Kho lưu trữ cá nhân ghi lại quá trình tự học, dẫn xuất toán h�
 - — Không áp dụng
 
 **Các cột tiến độ:**
-- **Lý thuyết:** Cơ sở toán học, suy diễn công thức, chứng minh và phân tích thuật toán trong `theory.md`.
-- **Cài đặt:** Tự triển khai thuật toán trong `model.py` hoặc các module tương ứng.
-- **Trực quan hóa:** Xây dựng demo để quan sát quá trình hoạt động, kết quả và đặc điểm của thuật toán.
-- **Trạng thái:** Tiến độ tổng thể của từng nhóm kiến thức.
+- **Lý thuyết:** Notebook `.ipynb` chuẩn **6 mục** (1. Ý tưởng & Giả định $\to$ 2. Thiết lập & Hàm mục tiêu $\to$ 3. Cơ chế học & Tối ưu $\to$ 4. Thuật toán & Ổn định số học $\to$ 5. Siêu tham số & Đánh đổi $\to$ 6. **Toán học Đằng sau & Góc nhìn Chuyên sâu**).
+- **Cài đặt:** Tự triển khai thuật toán từ đầu trong thư mục `algorithms/`.
+- **Trực quan hóa:** Xây dựng demo quan sát quá trình học, kết quả và đặc điểm của thuật toán.
+- **Trạng thái:** Tiến độ tổng thể của từng chủ đề.
 
-## 2. Bảng tiến độ tổng thể
+## 2. Bảng tiến độ tổng thể (68 Chủ đề Cốt lõi)
 
-| STT | Nhóm kiến thức | Thuật toán / Nội dung chi tiết | Lý thuyết | Cài đặt | Trực quan hóa | Trạng thái |
+| STT | Chủ đề | Thuật toán / Nội dung chi tiết | Lý thuyết | Cài đặt | Trực quan hóa | Trạng thái |
 |---:|---|---|:---:|:---:|:---:|---|
 | **I** | **TIỀN XỬ LÝ DỮ LIỆU (DATA PREPROCESSING)** | | | | | |
-| 1 | Missing Value Imputation — Đơn biến | Mean, Median, Mode Imputation | [✅](./theory/DataPreprocessing/UnivariateImputation.ipynb) | — | — | ✅ |
-| 2 | Missing Value Imputation — Đa biến | KNN Imputer, MICE (Iterative Imputer) | [✅](./theory/DataPreprocessing/MultivariateImputation.ipynb) | — | — | ✅ |
-| 3 | Imbalanced Learning — Oversampling | SMOTE, Borderline-SMOTE, ADASYN | [✅](./theory/DataPreprocessing/Oversampling.ipynb) | — | — | ✅ |
-| 4 | Imbalanced Learning — Undersampling | Tomek Links, Edited Nearest Neighbors (ENN) | [✅](./theory/DataPreprocessing/Undersampling.ipynb) | — | — | ✅ |
+| 1 | Missing Value Imputation | Mean/Median/Mode, KNN Imputer, MICE; MCAR/MAR/MNAR & Rubin's Rules | [✅](./theory/DataPreprocessing/MissingValueImputation.ipynb) | — | — | ✅ |
+| 2 | Imbalanced Learning | SMOTE, Borderline-SMOTE, ADASYN, Tomek Links, ENN; Prior Shift & Bayes | [✅](./theory/DataPreprocessing/ImbalancedLearning.ipynb) | — | — | ✅ |
 | **II** | **KỸ THUẬT ĐẶC TRƯNG (FEATURE ENGINEERING)** | | | | | |
-| 5 | Feature Scaling — Co giãn thang đo | Min-Max Scaler, Standard Scaler, Robust Scaler | [✅](./theory/FeatureEngineering/FeatureScaling.ipynb) | — | — | ✅ |
-| 6 | Feature Transformation — Biến đổi phân phối | Box-Cox, Yeo-Johnson, Quantile Transform | [✅](./theory/FeatureEngineering/FeatureTransformation.ipynb) | — | — | ✅ |
-| 7 | Feature Creation — Rời rạc hóa | Binning, Discretization | [✅](./theory/FeatureEngineering/FeatureCreationDiscrete.ipynb) | — | — | ✅ |
-| 8 | Feature Creation — Đặc trưng đa thức và tương tác | Polynomial Features, Interaction Terms | [✅](./theory/FeatureEngineering/FeatureCreationPolynomial.ipynb) | — | — | ✅ |
-| 9 | Feature Selection — Filter Methods | Variance Threshold, ANOVA F-test, Chi-square Test, Mutual Information | [✅](./theory/FeatureEngineering/FeatureSelectionFilter.ipynb) | — | — | ✅ |
-| 10 | Feature Selection — Wrapper Methods | Recursive Feature Elimination (RFE), Sequential Forward Selection (SFS), Sequential Backward Selection (SBS) | [✅](./theory/FeatureEngineering/FeatureSelectionWrapper.ipynb) | — | — | ✅ |
-| **III** | **TOÁN HỌC VÀ TỐI ƯU HÓA** | | | | | |
-| 8 | Gradient Descent cơ bản | Batch Gradient Descent, hàm mất mát, gradient, learning rate và quy tắc cập nhật tham số | [✅](./theory/Optimization/BasicGradientDescent.ipynb) | ⏳ | ⏳ | ⏳ Đang thực hiện |
-| 9 | Gradient Descent Variants | SGD with Momentum, Nesterov Accelerated Gradient (NAG), AdaGrad, RMSprop, Adam, AdamW | [✅](./theory/Optimization/GradientDescentVariants.ipynb) | ⏳ | ⏳ | ⏳ Đang thực hiện |
-| 10 | Second-order Optimization | Newton-Raphson, Hessian Matrix, L-BFGS | [✅](./theory/Optimization/SecondOrder.ipynb) | ⏳ | ⏳ | ⏳ |
-| 11 | Coordinate-based Optimization | Coordinate Descent; tối ưu Lasso Regression và Elastic Net bằng Coordinate Descent | [✅](./theory/Optimization/CoordinateBased.ipynb) | ⏳ | ⏳ | ⏳ |
-| **IV** | **SUPERVISED LEARNING — MÔ HÌNH TUYẾN TÍNH** | | | | | |
-| 12 | Linear Regression | Ordinary Least Squares (OLS), phương trình chuẩn, hàm mất mát MSE, giả định và suy diễn nghiệm | [✅](./theory/Linear/LinearRegression.ipynb) | [✅](./algorithms/Linear/LinearRegression.py) | ✅ | ✅ Hoàn thành |
-| 13 | Polynomial Regression | Polynomial Features, hồi quy đa thức, bias và variance | [✅](./theory/Linear/PolynomialRegression.ipynb) | [✅](./algorithms/Linear/PolynomialRegression.py) | ❌ | ❌ Chưa thực hiện |
-| 14 | Ridge Regression | L2 Regularization, hàm mục tiêu và nghiệm đóng | [✅](./theory/Linear/RidgeRegression.ipynb) | [✅](./algorithms/Linear/RidgeRegression.py) | ❌ | ❌ Chưa thực hiện |
-| 15 | Lasso Regression | L1 Regularization, sparsity và lựa chọn đặc trưng | [✅](./theory/Linear/LassoRegression.ipynb) | [✅](./algorithms/Linear/LassoRegression.py) | ❌ | ❌ Chưa thực hiện |
-| 16 | Elastic Net | Kết hợp L1 và L2 Regularization | [✅](./theory/Linear/ElasticNet.ipynb) | [✅](./algorithms/Linear/ElasticNet.py) | ❌ | ❌ Chưa thực hiện |
-| 17 | Bayesian Regression | Phân phối tiên nghiệm, likelihood, posterior và dự đoán Bayesian | [✅](./theory/Linear/BayesianRegression.ipynb) | [✅](./algorithms/Linear/BayesianRegression.py) | ❌ | ❌ Chưa thực hiện |
-| 18 | Generalized Linear Models (GLM) | Khái niệm GLM, hàm liên kết, Exponential Family | [✅](./theory/Linear/GLM.ipynb) | [✅](./algorithms/Linear/GLM.py) | ❌ | ❌ Chưa thực hiện |
-| 19 | Poisson Regression | Mô hình hồi quy cho dữ liệu đếm, Poisson likelihood và hàm liên kết | [✅](./theory/Linear/PoissonRegression.ipynb) | [✅](./algorithms/Linear/PoissonRegression.py) | ❌ | ❌ Chưa thực hiện |
-| 20 | Gamma Regression | Mô hình hóa dữ liệu dương liên tục, Gamma distribution và hàm liên kết log/inverse | [✅](./theory/Linear/GammaRegression.ipynb) | [✅](./algorithms/Linear/GammaRegression.py) | ❌ | ❌ Chưa thực hiện |
-| **V** | **SUPERVISED LEARNING — PHÂN LOẠI** | | | | | |
-| 21 | Logistic Regression | Sigmoid, log-odds, Binary Cross-Entropy, Maximum Likelihood Estimation | [✅](./theory/Classification/LogisticRegression.ipynb) | ❌ | ❌ | 🗓️ Dự kiến |
-| 22 | Perceptron | Linear Decision Boundary, Perceptron Learning Rule | [✅](./theory/Classification/Perceptron.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 23 | Naive Bayes | Bayes' Theorem, Conditional Independence, Gaussian/Multinomial/Bernoulli Naive Bayes | [✅](./theory/Classification/NaiveBayes.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 24 | Linear Discriminant Analysis (LDA) | Within-class và Between-class Scatter, phân tích biệt thức tuyến tính | [✅](./theory/Classification/LDA.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 25 | Multi-class LDA | Mở rộng LDA cho nhiều lớp, chiếu dữ liệu và phân biệt lớp | [✅](./theory/Classification/MulticlassLDA.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 26 | Support Vector Machine (SVM) | Maximum Margin, Hard/Soft Margin, Hinge Loss, Primal/Dual Form, Kernel Trick | [✅](./theory/Classification/SVM.ipynb) | ❌ | ❌ | 🗓️ Dự kiến |
-| 27 | Sequential Minimal Optimization (SMO) | Tối ưu các cặp biến Lagrange trong Dual SVM | [✅](./theory/Classification/SMO.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 28 | Kernel Methods | Linear, Polynomial, RBF Kernel; Kernel Ridge Regression | [✅](./theory/Classification/KernelMethods.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 29 | Support Vector Regression (SVR) | Epsilon-insensitive Loss, ε-tube và bài toán tối ưu SVR | [✅](./theory/Classification/SVR.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 30 | One-Class SVM | Phân tách dữ liệu khỏi gốc tọa độ, phát hiện bất thường | [✅](./theory/Classification/OneclassSVM.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 3 | Scaling & Transformation | Min-Max, Standard, Robust Scaler; Box-Cox, Yeo-Johnson, Quantile Transform | [✅](./theory/FeatureEngineering/ScalingAndTransformation.ipynb) | — | — | ✅ |
+| 4 | Feature Creation | Binning/Discretization, Polynomial Features, Interaction Terms; Basis Expansion | [✅](./theory/FeatureEngineering/FeatureCreation.ipynb) | — | — | ✅ |
+| 5 | Feature Selection | Filter (Variance, ANOVA, $\chi^2$, MI), Wrapper (RFE, SFS, SBS), Embedded | [✅](./theory/FeatureEngineering/FeatureSelection.ipynb) | — | — | ✅ |
+| **III** | **TOÁN HỌC VÀ TỐI ƯU HÓA (OPTIMIZATION)** | | | | | |
+| 6 | Gradient Descent cơ bản | Batch GD, SGD, Mini-batch; $L$-smoothness, Descent Lemma, Robbins–Monro | [✅](./theory/Optimization/BasicGradientDescent.ipynb) | ⏳ | ⏳ | ⏳ Đang thực hiện |
+| 7 | Gradient Descent Variants | Polyak Momentum, NAG, AdaGrad, RMSprop, Adam, AdamW; ODE & Preconditioning | [✅](./theory/Optimization/GradientDescentVariants.ipynb) | ⏳ | ⏳ | ⏳ Đang thực hiện |
+| 8 | Second-order Optimization | Newton–Raphson, Hessian, BFGS, L-BFGS; Affine Invariance & Natural Gradient | [✅](./theory/Optimization/SecondOrder.ipynb) | ⏳ | ⏳ | ⏳ |
+| 9 | Coordinate-based Optimization | Coordinate Descent, Subgradient, Soft-Thresholding, Proximal Operator & Tseng | [✅](./theory/Optimization/CoordinateBased.ipynb) | ⏳ | ⏳ | ⏳ |
+| **IV** | **SUPERVISED LEARNING — MÔ HÌNH TUYẾN TÍNH (LINEAR MODELS)** | | | | | |
+| 10 | Linear & Polynomial Regression | OLS, Normal Equation, Polynomial Basis; Projection Matrix $H$ & Gauss–Markov | [✅](./theory/Linear/LinearRegression.ipynb) | [✅ Linear](./algorithms/Linear/LinearRegression.py), [✅ Poly](./algorithms/Linear/PolynomialRegression.py) | ✅ | 🔄 Đang review |
+| 11 | Regularized Linear Models | Ridge ($L_2$), Lasso ($L_1$), Elastic Net; Constrained/KKT $\leftrightarrow$ MAP & SVD | [✅](./theory/Linear/RegularizedRegression.ipynb) | [✅ Ridge](./algorithms/Linear/RidgeRegression.py), [✅ Lasso](./algorithms/Linear/LassoRegression.py), [✅ ENet](./algorithms/Linear/ElasticNet.py) | ❌ | ⏳ Đang thực hiện |
+| 12 | Bayesian Linear Regression | Conjugate Gaussian Prior, Posterior, Predictive Uncertainty & Evidence (Type-II ML) | [✅](./theory/Linear/BayesianRegression.ipynb) | [✅](./algorithms/Linear/BayesianRegression.py) | ❌ | ⏳ Đang thực hiện |
+| 13 | Generalized Linear Models (GLM) | Exponential Dispersion Family, Link Function, IRLS, Poisson & Gamma Regression | [✅](./theory/Linear/GeneralizedLinearModels.ipynb) | [✅ GLM](./algorithms/Linear/GLM.py), [✅ Poisson](./algorithms/Linear/PoissonRegression.py), [✅ Gamma](./algorithms/Linear/GammaRegression.py) | ❌ | ⏳ Đang thực hiện |
+| **V** | **SUPERVISED LEARNING — PHÂN LOẠI (CLASSIFICATION)** | | | | | |
+| 14 | Logistic Regression | Sigmoid, Log-odds, BCE, MLE, MaxEnt Duality & Complete Separation | [✅](./theory/Classification/LogisticRegression.ipynb) | ❌ | ❌ | 🗓️ Dự kiến |
+| 15 | Perceptron | Linear Decision Boundary, Perceptron Learning Rule & Novikoff Convergence | [✅](./theory/Classification/Perceptron.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 16 | Naive Bayes | Gaussian/Multinomial/Bernoulli NB; MLE vs. MAP (Dirichlet/Beta Smoothing) | [✅](./theory/Classification/NaiveBayes.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 17 | Linear Discriminant Analysis (LDA) | Binary & Multi-class LDA, $S_W$/$S_B$, Rayleigh Quotient, Generative Bayes & QDA | [✅](./theory/Classification/LDA.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 18 | Kernel Methods | Linear, Poly, RBF Kernel, Kernel Ridge; RKHS, Mercer & Representer Theorem | [✅](./theory/Classification/KernelMethods.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 19 | Support Vector Machine (SVM & SMO) | Hard/Soft Margin, Hinge Loss, Primal/Dual, Slater/KKT & SMO Optimization | [✅](./theory/Classification/SVM.ipynb) | ❌ | ❌ | 🗓️ Dự kiến |
+| 20 | SVM Extensions (SVR & One-Class SVM) | $\epsilon$-insensitive Loss, $\epsilon$-tube, $\nu$-SVM & SVDD Equivalence | [✅](./theory/Classification/SVMExtensions.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
 | **VI** | **INSTANCE-BASED LEARNING** | | | | | |
-| 31 | K-Nearest Neighbors (KNN) | Khoảng cách, lựa chọn K, phân loại và hồi quy dựa trên láng giềng | [✅](./theory/InstanceBased/KNN.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 32 | Spatial Indexing | KD-Tree, Ball Tree, tìm kiếm láng giềng và so sánh với brute-force \(O(N)\) cho mỗi truy vấn khi số chiều và chi phí khoảng cách được xem là cố định | [✅](./theory/InstanceBased/SpatialIndexing.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 33 | Non-parametric Regression | LOWESS/LOESS, Nadaraya-Watson Kernel Regression, trọng số theo khoảng cách | [✅](./theory/InstanceBased/NonParametric.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 21 | K-Nearest Neighbors (KNN) | Khoảng cách, bầu chọn K; Định lý Cover–Hart, Distance Concentration & Voronoi | [✅](./theory/InstanceBased/KNN.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 22 | Spatial Indexing | KD-Tree, Ball Tree, tỉa nhánh bất đẳng thức tam giác vs brute-force $O(N)$ | [✅](./theory/InstanceBased/SpatialIndexing.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 23 | Non-parametric Regression | Nadaraya–Watson Kernel Regression, LOWESS/LOESS; KDE, AMISE & Boundary Bias | [✅](./theory/InstanceBased/NonParametric.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
 | **VII** | **DECISION TREE VÀ ENSEMBLE LEARNING** | | | | | |
-| 34 | Decision Tree | Entropy, Information Gain, Gini Impurity, tiêu chí tách nút, pruning | [✅](./theory/DecisionTreeEnsemble/DecisionTree.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 35 | ID3 | Xây dựng cây bằng Information Gain | [✅](./theory/DecisionTreeEnsemble/ID3.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 36 | C4.5 | Gain Ratio, xử lý thuộc tính liên tục và giá trị thiếu | [✅](./theory/DecisionTreeEnsemble/C45.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 37 | CART | Classification and Regression Trees, Gini Impurity, MSE, cây nhị phân | [✅](./theory/DecisionTreeEnsemble/CART.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 38 | Random Forest | Bagging, Bootstrap Sampling, Random Feature Subsampling, tổng hợp dự đoán | [✅](./theory/DecisionTreeEnsemble/RandomForest.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 39 | AdaBoost | Weak Learners, cập nhật trọng số mẫu, weighted voting | [✅](./theory/DecisionTreeEnsemble/AdaBoost.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 40 | Gradient Boosting | Residual Fitting, Gradient Descent trong không gian hàm, cộng dồn các weak learners | [✅](./theory/DecisionTreeEnsemble/GradientBoosting.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 41 | XGBoost | Regularized Objective, First/Second-order Gradients, Split Gain | [✅](./theory/DecisionTreeEnsemble/XGBoost.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 42 | LightGBM | GOSS, EFB, Histogram-based Learning và cơ chế tăng tốc | [✅](./theory/DecisionTreeEnsemble/LightGBM.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 43 | CatBoost | Ordered Boosting, Ordered Target Statistics, xử lý categorical features | [✅](./theory/DecisionTreeEnsemble/CatBoost.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 44 | Stacking | Out-of-Fold Predictions, Blending, Meta-learner Fitting | [✅](./theory/DecisionTreeEnsemble/Stacking.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| **VIII** | **PROBABILISTIC GRAPHICAL MODELS VÀ MÔ HÌNH XÁC SUẤT** | | | | | |
-| 45 | Hidden Markov Model (HMM) | Hidden States, Transition/Emission Probabilities, cấu trúc mô hình chuỗi | [✅](./theory/GraphicalModels/HMM.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 46 | HMM — Forward-Backward | Forward Algorithm, Backward Algorithm, tính xác suất quan sát và suy luận trạng thái | [✅](./theory/GraphicalModels/HMMForwardBackward.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 47 | HMM — Viterbi | Dynamic Programming, giải mã chuỗi trạng thái ẩn có xác suất cao nhất | [✅](./theory/GraphicalModels/HMMViterbi.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 48 | HMM — Baum-Welch | Expectation-Maximization (EM), ước lượng tham số HMM | [✅](./theory/GraphicalModels/HMMBaumWelch.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 49 | Bayesian Networks | Directed Acyclic Graph (DAG), phân rã phân phối xác suất đồng thời, Conditional Independence | [✅](./theory/GraphicalModels/BayesianNetworks.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 50 | Belief Propagation | Sum-Product Algorithm, truyền thông điệp trên đồ thị xác suất | [✅](./theory/GraphicalModels/BiliefPropagation.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 51 | Gaussian Process | Gaussian Process Regression (GPR), Gaussian Process Classification (GPC), Kernel Covariance Matrix, Prior và Posterior Distributions | [✅](./theory/GraphicalModels/GaussianProcess.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| **IX** | **UNSUPERVISED LEARNING — PHÂN CỤM** | | | | | |
-| 52 | K-Means | Centroid, Assignment/Update Steps, Within-Cluster Sum of Squares, hội tụ | [✅](./theory/Clustering/K-Means.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 53 | Partitioning Around Medoids (PAM) | Medoid, hoán đổi đại diện cụm, tối ưu tổng khoảng cách | [✅](./theory/Clustering/PAM.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 54 | Hierarchical Clustering | Agglomerative Clustering, Single/Complete/Average/Ward Linkage, Distance Matrix, Dendrogram | [✅](./theory/Clustering/HierarchicalClustering.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 55 | DBSCAN | Density Reachability, Core/Border/Noise Points, Epsilon và MinPts | [✅](./theory/Clustering/DBSCAN.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 56 | OPTICS | Ordering Points To Identify the Clustering Structure, Reachability Distance, Reachability Plot | [✅](./theory/Clustering/OPTICS.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 57 | Mean Shift | Kernel Density Estimation, Mean-shift Vector, tìm Mode của phân phối | [✅](./theory/Clustering/MeanShift.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 58 | Spectral Clustering | Affinity Matrix, Graph Laplacian, Eigendecomposition, K-Means trên không gian phổ | [✅](./theory/Clustering/SpectralClustering.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 59 | Gaussian Mixture Model (GMM) | Gaussian Components, Mixture Weights, Soft Assignment, EM Algorithm | [✅](./theory/Clustering/GMM.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 24 | Decision Trees (ID3, C4.5, CART) | Entropy, Information Gain, Gain Ratio, Gini, MSE, Cost-Complexity Pruning | [✅](./theory/DecisionTreeEnsemble/DecisionTrees.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 25 | Random Forest | Bagging, Bootstrap, Feature Subsampling, OOB & Breiman Variance Formula | [✅](./theory/DecisionTreeEnsemble/RandomForest.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 26 | AdaBoost | Weak Learners, trọng số mẫu; FSAM (Exponential Loss) & Margin Theory | [✅](./theory/DecisionTreeEnsemble/AdaBoost.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 27 | Gradient Boosting | Pseudo-residual Fitting, Functional Gradient Descent & Shrinkage | [✅](./theory/DecisionTreeEnsemble/GradientBoosting.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 28 | Modern GBDT (XGBoost, LightGBM, CatBoost) | Second-order Split Gain, GOSS/EFB/Histogram, Ordered Boosting & Oblivious Trees | [✅](./theory/DecisionTreeEnsemble/ModernGBDT.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 29 | Stacking | Out-of-Fold Predictions, Meta-learner & Super Learner Oracle Theorem | [✅](./theory/DecisionTreeEnsemble/Stacking.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| **VIII** | **PROBABILISTIC GRAPHICAL MODELS** | | | | | |
+| 30 | Hidden Markov Models (HMM) | Forward–Backward, Viterbi, Baum–Welch (EM); Semirings $(+,\times)$ vs $(\max,+)$ | [✅](./theory/GraphicalModels/HiddenMarkovModels.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 31 | Bayesian Networks | DAG Factorization, Conditional Independence, d-Separation & Markov Blanket | [✅](./theory/GraphicalModels/BayesianNetworks.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 32 | Belief Propagation | Factor Graphs, Sum-Product Algorithm, Loopy BP & Bethe Free Energy | [✅](./theory/GraphicalModels/BeliefPropagation.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 33 | Gaussian Process | GPR, GPC, Kernel Covariance; Weight vs Function Space & Type-II ML | [✅](./theory/GraphicalModels/GaussianProcess.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| **IX** | **UNSUPERVISED LEARNING — PHÂN CỤM (CLUSTERING)** | | | | | |
+| 34 | Centroid & Medoid Clustering | K-Means (Lloyd, K-Means++), PAM (K-Medoids); Hard-EM Limit & Voronoi | [✅](./theory/Clustering/CentroidMedoidClustering.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 35 | Hierarchical Clustering | Agglomerative, Single/Complete/Average/Ward, Dendrogram, Lance–Williams & Ultrametric | [✅](./theory/Clustering/HierarchicalClustering.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 36 | Density Clustering (DBSCAN & OPTICS) | Core/Border/Noise, Reachability Distance/Plot & Density Level-Sets | [✅](./theory/Clustering/DensityClustering.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 37 | Mean Shift | Kernel Density Estimation, Mean-Shift Vector & Mode-Seeking Gradient Ascent | [✅](./theory/Clustering/MeanShift.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 38 | Spectral Clustering | Affinity Matrix, Graph Laplacians, RatioCut/NCut & Spectral Graph Theory | [✅](./theory/Clustering/SpectralClustering.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 39 | Gaussian Mixture Model (GMM) | Soft Assignment, EM Algorithm (ELBO & KL), Singularity Collapse & BIC | [✅](./theory/Clustering/GMM.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
 | **X** | **UNSUPERVISED LEARNING — LUẬT KẾT HỢP VÀ KHAI PHÁ MẪU** | | | | | |
-| 60 | Apriori | Frequent Itemsets, Support, Confidence, Lift, Candidate Generation và Pruning | [✅](./theory/AssociationAndFrequentPattern/Apriori.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 61 | FP-Growth | FP-Tree, Conditional Pattern Base, Conditional FP-Tree | [✅](./theory/AssociationAndFrequentPattern/FP-Growth.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| **XI** | **PHÁT HIỆN BẤT THƯỜNG** | | | | | |
-| 62 | Isolation Forest | Random Partitioning, Isolation Path Length, Anomaly Score | [✅](./theory/AnomalyDetection/IsolationForest.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 63 | Local Outlier Factor (LOF) | k-distance, Reachability Distance, Local Reachability Density, LOF Score | [✅](./theory/AnomalyDetection/LOF.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 64 | Minimum Covariance Determinant (MCD) | Robust Covariance Estimation, Mahalanobis Distance | [✅](./theory/AnomalyDetection/MCD.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 65 | Elliptic Envelope | Gaussian Assumption, Robust Covariance, phát hiện ngoại lệ bằng khoảng cách Mahalanobis | [✅](./theory/AnomalyDetection/EllipticEnvelope.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| **XII** | **GIẢM CHIỀU VÀ HỌC ĐA TẠP** | | | | | |
-| 66 | Principal Component Analysis (PCA) | Centering, Covariance Matrix, Eigenvalues/Eigenvectors, Explained Variance | [✅](./theory/DimensionalReductionAndManifold/PCA.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 67 | Kernel PCA | Kernel Matrix, Centering trong không gian đặc trưng, giảm chiều phi tuyến | [✅](./theory/DimensionalReductionAndManifold/KernelPCA.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 68 | t-SNE | Joint/Conditional Probabilities, Affinities, KL-Divergence Optimization | [✅](./theory/DimensionalReductionAndManifold/t-SNE.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 69 | UMAP | Fuzzy Simplicial Set, cấu trúc lân cận, Cross-Entropy Optimization | [✅](./theory/DimensionalReductionAndManifold/UMAP.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 70 | Isomap | Geodesic Distance, Dijkstra/Floyd–Warshall, Multidimensional Scaling (MDS) | [✅](./theory/DimensionalReductionAndManifold/Isomap.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 71 | Locally Linear Embedding (LLE) | Xây dựng lân cận, trọng số tái tạo tuyến tính, nhúng không gian thấp chiều | [✅](./theory/DimensionalReductionAndManifold/LLE.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 72 | Singular Value Decomposition (SVD) | Factorization \(A=U\Sigma V^\top\), Singular Values, Low-rank Approximation | [✅](./theory/DimensionalReductionAndManifold/SVD.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 73 | Non-negative Matrix Factorization (NMF) | Phân rã ma trận không âm, tối ưu hàm mất mát và ràng buộc không âm | [✅](./theory/DimensionalReductionAndManifold/NMF.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 40 | Frequent Pattern Mining | Apriori, FP-Growth, Support/Confidence/Lift; Lattice Theory & Downward Closure | [✅](./theory/AssociationAndFrequentPattern/FrequentPatternMining.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| **XI** | **PHÁT HIỆN BẤT THƯỜNG (ANOMALY DETECTION)** | | | | | |
+| 41 | Isolation Forest | Random Partitioning, Path Length, BST Isomorphism & Swamping/Masking | [✅](./theory/AnomalyDetection/IsolationForest.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 42 | Local Outlier Factor (LOF) | $k$-distance, Reachability Distance, Local Reachability Density & LOF Score | [✅](./theory/AnomalyDetection/LOF.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 43 | Robust Covariance (MCD & Elliptic Envelope) | FAST-MCD, C-step Lemma, Mahalanobis $\chi_d^2$ & Breakdown Point | [✅](./theory/AnomalyDetection/RobustCovarianceAnomaly.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| **XII** | **GIẢM CHIỀU VÀ HỌC ĐA TẠP (DIMENSIONALITY REDUCTION)** | | | | | |
+| 44 | PCA & SVD | Covariance Eigendecomposition, $A=U\Sigma V^\top$, Eckart–Young–Mirsky & PPCA | [✅](./theory/DimensionalReductionAndManifold/PCA_and_SVD.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 45 | Kernel PCA | Kernel Matrix Double Centering, RKHS Covariance & Pre-image Problem | [✅](./theory/DimensionalReductionAndManifold/KernelPCA.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 46 | Classical Manifold Learning (Isomap & LLE) | Geodesic Distance, Classical MDS, Local Linear Weights & Manifold Hypothesis | [✅](./theory/DimensionalReductionAndManifold/ClassicalManifoldLearning.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 47 | t-SNE | Affinities, Perplexity, Crowding Problem, Student-$t$ & Asymmetric KL | [✅](./theory/DimensionalReductionAndManifold/t-SNE.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 48 | UMAP | Local Riemannian Metric, Fuzzy Simplicial Set & Fuzzy Cross-Entropy | [✅](./theory/DimensionalReductionAndManifold/UMAP.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 49 | Non-negative Matrix Factorization (NMF) | Parts-based Representation, Multiplicative Updates (MM) & KL-Poisson Equivalence | [✅](./theory/DimensionalReductionAndManifold/NMF.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
 | **XIII** | **DEEP LEARNING** | | | | | |
-| 74 | Neural Network cơ bản | Neuron, Layer, Forward Propagation, Loss Function, Backpropagation, Gradient Descent | [✅](./theory/Deeplearning/NeuralNetwork.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 75 | Multilayer Perceptron (MLP) | Fully Connected Network, Activation Functions, Backpropagation | [✅](./theory/Deeplearning/MLP.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 76 | Activation Layer | Sigmoid, Tanh, ReLU và các biến thể, Softmax, đạo hàm activation | [✅](./theory/Deeplearning/ActivationLayer.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 77 | Fully-Connected (Dense) Layer | Phép nhân ma trận, bias, forward/backward và gradient tham số | [✅](./theory/Deeplearning/DenseLayer.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 78 | Convolutional Layer | Convolution, Kernel/Filter, Stride, Padding, Feature Maps | [✅](./theory/Deeplearning/ConvolutionalLayer.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 79 | Max Pooling Layer | Cửa sổ pooling, max operation và gradient truyền ngược | [✅](./theory/Deeplearning/MaxPoolingLayer.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 80 | Average Pooling Layer | Average operation, kích thước đầu ra và gradient truyền ngược | [✅](./theory/Deeplearning/AveragePoolingLayer.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 81 | Zero Padding Layer | Bổ sung giá trị 0, thay đổi kích thước tensor | [✅](./theory/Deeplearning/ZeroPaddingLayer.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 82 | Constant Padding Layer | Bổ sung giá trị hằng số quanh tensor | [✅](./theory/Deeplearning/ConstantPaddingLayer.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 83 | Flatten Layer | Chuyển tensor nhiều chiều thành vector | [✅](./theory/Deeplearning/FlattenLayer.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 84 | Reshape Layer | Thay đổi hình dạng tensor và ánh xạ gradient | [✅](./theory/Deeplearning/ReshapeLayer.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 85 | Dropout Layer | Regularization, xác suất loại bỏ neuron và suy luận khi evaluation | [✅](./theory/Deeplearning/DropoutLayer.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 86 | Batch Normalization Layer | Mini-batch Statistics, Running Mean/Variance, chuẩn hóa và gradient | [✅](./theory/Deeplearning/BatchNormalizationLayer.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 87 | Up Sampling Layer | Mở rộng kích thước không gian của tensor | [✅](./theory/Deeplearning/UpSamplingLayer.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 88 | Fully-Connected RNN Layer | Hidden State, Recurrent Connection, Backpropagation Through Time (BPTT) | [✅](./theory/Deeplearning/Fully-ConnectedRNNLayer.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 89 | Convolutional Neural Network (CNN) | Kết hợp Convolution, Pooling và Dense Layers; xử lý ảnh | [✅](./theory/Deeplearning/CNN.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 90 | Recurrent Neural Network (RNN) | Chuỗi thời gian, Hidden State, BPTT, vấn đề Vanishing/Exploding Gradients | [✅](./theory/Deeplearning/RNN.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 91 | Autoencoder | Encoder, Latent Representation, Decoder, Reconstruction Loss | [✅](./theory/Deeplearning/Autoencoder.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 92 | Restricted Boltzmann Machine (RBM) | Energy Function, Visible/Hidden Units, Contrastive Divergence | [✅](./theory/Deeplearning/RBM.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 93 | Generative Adversarial Network (GAN) | Generator, Discriminator, Minimax Objective, Adversarial Training | [✅](./theory/Deeplearning/GAN.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 94 | Neuroevolution | Tiến hóa kiến trúc/tham số mạng, Fitness Function, Selection, Mutation | [✅](./theory/Deeplearning/Neuroevolution.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 95 | Genetic Algorithm | Population, Fitness, Selection, Crossover, Mutation, Elitism | [✅](./theory/Deeplearning/GeneticAlgorithm.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 96 | Particle Swarm Optimization of Neural Network | Particle Position/Velocity, Personal/Global Best, tối ưu trọng số mạng | [✅](./theory/Deeplearning/PSONN.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 50 | Feedforward Networks & Backpropagation | MLP, Dense & Activation Layers, Reverse-mode AD, Xavier/He & UAT | [✅](./theory/Deeplearning/FeedforwardAndBackprop.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 51 | Regularization & Normalization Layers | Dropout (Ensemble & MC-Bayes), Batch Normalization (Lipschitz & Scale Invariance) | [✅](./theory/Deeplearning/RegularizationAndNormLayers.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 52 | CNN Layers & Architecture | Conv2D, Max/Avg Pooling, Padding, UpSampling, Flatten/Reshape; Toeplitz & Equivariance | [✅](./theory/Deeplearning/CNNLayersAndArchitecture.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 53 | Recurrent Neural Networks (RNN) | RNN Cell, Hidden State, BPTT, Spectral Jacobian & Vanishing/Exploding Gradients | [✅](./theory/Deeplearning/RecurrentNeuralNetworks.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 54 | Autoencoders | Encoder–Decoder, Reconstruction Loss, Baldi–Hornik (PCA) & Bridge to VAE | [✅](./theory/Deeplearning/Autoencoders.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 55 | Restricted Boltzmann Machine (RBM) | Energy Function, Bipartite Block Gibbs Sampling & Contrastive Divergence | [✅](./theory/Deeplearning/RestrictedBoltzmannMachine.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 56 | Generative Adversarial Networks (GAN) | Minimax Game, Nash Equilibrium, Jensen–Shannon Divergence & WGAN Bridge | [✅](./theory/Deeplearning/GenerativeAdversarialNetworks.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 57 | Evolutionary & Swarm Optimization | Genetic Algorithm (Schema), Neuroevolution, PSO Stability & No Free Lunch | [✅](./theory/Deeplearning/EvolutionaryAndSwarmOptimization.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
 | **XIV** | **REINFORCEMENT LEARNING** | | | | | |
-| 97 | Classical RL — Foundations | Agent, Environment, State, Action, Reward, Return, Discount Factor, Markov Decision Process | [✅](./theory/ReinforcementLearning/ClassicalRL.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 98 | Value Iteration | Bellman Optimality Equation, cập nhật Value Function | [✅](./theory/ReinforcementLearning/ValueIteration.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 99 | Policy Iteration | Policy Evaluation, Policy Improvement | [✅](./theory/ReinforcementLearning/PolicyIteration.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 100 | Tabular Q-Learning | Temporal Difference, Q-Table, Bellman Update, Epsilon-Greedy | [✅](./theory/ReinforcementLearning/TabularQ-Learning.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 101 | SARSA | On-policy Temporal Difference, cập nhật State-Action Values | [✅](./theory/ReinforcementLearning/SARSA.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 102 | Deep Q-Network (DQN) | Neural Q-Function, Experience Replay, Target Network, TD Loss | [✅](./theory/ReinforcementLearning/DQN.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 58 | MDP Foundations | Agent, Environment, Return, Bellman Equations & Neumann Series | [✅](./theory/ReinforcementLearning/MDPFoundations.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 59 | Dynamic Programming RL | Value Iteration, Policy Iteration; Banach Contraction & Policy Improvement | [✅](./theory/ReinforcementLearning/DynamicProgrammingRL.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 60 | Temporal Difference Learning | Tabular Q-Learning (Off-policy) vs SARSA (On-policy), Robbins–Monro & Maximization Bias | [✅](./theory/ReinforcementLearning/TemporalDifferenceLearning.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 61 | Deep Q-Network (DQN) | Experience Replay, Target Network, TD Loss & The Deadly Triad | [✅](./theory/ReinforcementLearning/DeepQNetwork.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
 | **XV** | **SEMI-SUPERVISED LEARNING** | | | | | |
-| 103 | Pseudo-labeling | Tạo nhãn giả, ngưỡng confidence, huấn luyện kết hợp dữ liệu có/không có nhãn | [✅](./theory/Semi-Supervised/Pseudo-labeling.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 104 | Label Propagation | Graph-based Label Propagation, lan truyền nhãn trên đồ thị ái lực | [✅](./theory/Semi-Supervised/LabelPropagation.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 105 | Label Spreading | Affinity Graph, chuẩn hóa ma trận, lan truyền nhãn có regularization | [✅](./theory/Semi-Supervised/LabelSpreading.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 62 | Self-Training & Pseudo-labeling | Confidence Thresholding, Entropy Minimization & Confirmation Bias | [✅](./theory/Semi-Supervised/SelfTrainingAndPseudoLabeling.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 63 | Graph-based Semi-Supervised | Label Propagation (Harmonic Functions) & Label Spreading (Graph Tikhonov) | [✅](./theory/Semi-Supervised/GraphBasedSemiSupervised.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
 | **XVI** | **MODEL EVALUATION, SELECTION VÀ INTERPRETABILITY** | | | | | |
-| 106 | Model Validation | Stratified K-Fold, TimeSeriesSplit, GroupKFold, tránh data leakage | [✅](./theory/ModelEvaluation/ModelValidation.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 107 | Hyperparameter Optimization | Random Search, thiết kế không gian tìm kiếm và đánh giá cấu hình | [✅](./theory/ModelEvaluation/HyperparameterOptimization.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 108 | Bayesian Optimization | Gaussian Process Surrogate, Expected Improvement (EI), Upper Confidence Bound (UCB) | [✅](./theory/ModelEvaluation/BayesianOptimization.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 109 | Probability Calibration | Platt Scaling, Logistic Regression trên đầu ra mô hình, Isotonic Regression | [✅](./theory/ModelEvaluation/ProbabilityCalibration.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 110 | Permutation Feature Importance | Hoán vị đặc trưng, đo mức suy giảm hiệu suất mô hình | [✅](./theory/ModelEvaluation/PermutationFeatureImportance.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 111 | SHAP | Shapley Values, TreeSHAP, KernelSHAP, tính toán đóng góp đặc trưng | [✅](./theory/ModelEvaluation/SHAP.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| 112 | LIME | Local Surrogate Model, giải thích dự đoán cục bộ | [✅](./theory/ModelEvaluation/LIME.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
-| **XVII** | **LÝ THUYẾT HỌC MÁY** | | | | | |
-| 113 | PAC Learning Framework | Probably Approximately Correct Learning, hypothesis space, sample complexity, generalization bounds | [✅](./theory/MLTheory/PACLearningFramework.ipynb) | — | — | 🗓️ Dự kiến |
+| 64 | Model Validation | Stratified/Group K-Fold, TimeSeriesSplit, Nested CV & Bengio–Grandvalet | [✅](./theory/ModelEvaluation/ModelValidation.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 65 | Hyperparameter & Bayesian Optimization | Grid vs Random Search (Effective Dim), GP Surrogate, EI & GP-UCB Regret | [✅](./theory/ModelEvaluation/HyperparameterAndBayesianOpt.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 66 | Probability Calibration | Platt Scaling, Isotonic Regression (PAVA), Proper Scoring Rules & Brier Decomposition | [✅](./theory/ModelEvaluation/ProbabilityCalibration.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| 67 | Model Interpretability (XAI) | Permutation Importance, LIME, SHAP (Shapley Axioms) & Off-manifold Trap | [✅](./theory/ModelEvaluation/ModelInterpretability.ipynb) | ❌ | ❌ | ❌ Chưa thực hiện |
+| **XVII** | **LÝ THUYẾT HỌC MÁY (COMPUTATIONAL LEARNING THEORY)** | | | | | |
+| 68 | PAC Learning Framework | Concentration Inequalities, Sample Complexity, VC-Dim, Rademacher & NFL | [✅](./theory/MLTheory/PACLearningFramework.ipynb) | — | — | 🗓️ Dự kiến |
 
 ---
 
@@ -196,7 +160,7 @@ Kho lưu trữ cá nhân ghi lại quá trình tự học, dẫn xuất toán h�
 - Chỉ đánh dấu `✅ Hoàn thành` khi đã hoàn tất nội dung tương ứng; đọc hoặc tham khảo mã nguồn không được tính là tự triển khai.
 - Với thuật toán không cần trực quan hóa riêng, có thể đánh dấu `—` nếu đã xác định rõ việc trực quan hóa không áp dụng.
 - Trạng thái tổng thể được cập nhật dựa trên tiến độ thực tế của từng hàng, không tự động chuyển thành hoàn thành khi một hạng mục đã hoàn tất.
-- Các thuật toán có chung nền tảng toán học hoặc cơ chế triển khai vẫn được giữ thành các hàng riêng khi chúng có mục tiêu học tập khác nhau.
+- Thư mục `theory/` được biên tập thành 68 chủ đề liền mạch theo nhóm nền tảng toán học; thư mục `algorithms/` giữ cấu trúc module tách riêng theo từng thuật toán để thuận tiện tự cài đặt và kiểm thử.
 
 ---
 
@@ -232,3 +196,6 @@ pip install -r requirements.txt
 1. Michael J. Kearns & Umesh V. Vazirani, *An Introduction to Computational Learning Theory*, MIT Press.
 2. Shai Shalev-Shwartz & Shai Ben-David, *Understanding Machine Learning: From Theory to Algorithms*, Cambridge University Press.
 3. Stephen Boyd & Lieven Vandenberghe, *Convex Optimization*, Cambridge University Press.
+4. Christopher M. Bishop, *Pattern Recognition and Machine Learning*, Springer.
+5. Kevin P. Murphy, *Probabilistic Machine Learning: An Introduction & Advanced Topics*, MIT Press.
+6. Trevor Hastie, Robert Tibshirani & Jerome Friedman, *The Elements of Statistical Learning*, Springer.

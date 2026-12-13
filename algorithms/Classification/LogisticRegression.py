@@ -1,48 +1,53 @@
 import numpy as np
 
-# Mô hình hồi quy Logistic nhị phân sử dụng hàm Sigmoid và Binary Cross-Entropy Loss.
+
+# Mô hình Hồi quy Logistic cho phân loại nhị phân (Sigmoid) và đa lớp (Softmax) có điều chuẩn L2.
 class LogisticRegression:
-    # Khởi tạo tốc độ học và số bước lặp tối ưu Gradient Descent.
-    def __init__(self, lr=0.01, n_iters=1000):
+    # Khởi tạo tốc độ học, số vòng lặp, hệ số điều chuẩn L2 (C hoặc l2_reg) và ngưỡng hội tụ.
+    def __init__(self, lr=0.01, max_iters=1000, l2_reg=0.0, tol=1e-6):
         self.lr = lr
-        self.n_iters = n_iters
-        self.weights = None
-        self.bias = None
+        self.max_iters = max_iters
+        self.l2_reg = l2_reg
+        self.tol = tol
+        self.weights_ = None
+        self.bias_ = None
+        self.classes_ = None
 
-    # Tính giá trị hàm Sigmoid: 1 / (1 + exp(-z)).
-    def sigmoid(self, z):
+    # Hàm Sigmoid ổn định số học tránh tràn exp() với logit âm lớn.
+    def _sigmoid(self, z):
         # Hướng dẫn:
-        # 1. Giới hạn giá trị z để tránh tràn số (overflow).
-        # 2. Trả về 1.0 / (1.0 + np.exp(-z)).
-        raise NotImplementedError("Hãy tự cài đặt hàm sigmoid tại đây")
+        # 1. Chia nhánh z >= 0: 1 / (1 + exp(-z)) và z < 0: exp(z) / (1 + exp(z)) (hoặc dùng np.clip).
+        raise NotImplementedError("Hãy tự cài đặt hàm _sigmoid tại đây")
 
-    # Huấn luyện mô hình Logistic Regression bằng Gradient Descent.
+    # Hàm Softmax ổn định số học bằng kỹ thuật trừ max theo hàng (log-sum-exp shift).
+    def _softmax(self, Z):
+        # Hướng dẫn:
+        # 1. Dịch Z_shift = Z - np.max(Z, axis=1, keepdims=True).
+        # 2. Tính exp_Z = np.exp(Z_shift) và trả về exp_Z / np.sum(exp_Z, axis=1, keepdims=True).
+        raise NotImplementedError("Hãy tự cài đặt hàm _softmax tại đây")
+
+    # Tối ưu hóa Negative Log-Likelihood (Cross-Entropy) + phạt L2 bằng Gradient Descent.
     def fit(self, X, y):
         # Hướng dẫn:
-        # 1. Khởi tạo weights = zeros(n_features), bias = 0.
-        # 2. Trong mỗi vòng lặp:
-        #    a. Tính tổ hợp tuyến tính z = X @ weights + bias.
-        #    b. Tính xác suất dự đoán y_pred = sigmoid(z).
-        #    c. Tính đạo hàm dw = (1/n) * X.T @ (y_pred - y), db = (1/n) * sum(y_pred - y).
-        #    d. Cập nhật weights và bias theo hướng ngược gradient.
-        # 3. Lưu trữ tham số tối ưu vào self.weights, self.bias.
+        # 1. Xác định số lớp K = len(np.unique(y)) và lưu self.classes_.
+        # 2. Nếu K == 2: dùng Sigmoid và Binary Cross-Entropy; nếu K > 2: one-hot hóa y và dùng Softmax.
+        # 3. Tính gradient dw = (1/N) * X^T (p - y) + l2_reg * w (KHÔNG phạt bias), db = mean(p - y).
+        # 4. Cập nhật tham số cho tới khi hội tụ hoặc đạt self.max_iters.
         raise NotImplementedError("Hãy tự cài đặt hàm fit tại đây")
 
-    # Dự đoán xác suất mẫu thuộc về lớp 1.
+    # Dự đoán phân phối xác suất hậu nghiệm P(y = c | x).
     def predict_proba(self, X):
         # Hướng dẫn:
-        # 1. Tính z = X @ self.weights + self.bias.
-        # 2. Trả về sigmoid(z).
+        # 1. Tính logit Z = X @ self.weights_ + self.bias_.
+        # 2. Áp dụng _sigmoid (nhị phân, trả về [1 - p, p]) hoặc _softmax (đa lớp).
         raise NotImplementedError("Hãy tự cài đặt hàm predict_proba tại đây")
 
-    # Dự đoán nhãn nhị phân {0, 1} dựa trên ngưỡng xác suất threshold.
-    def predict(self, X, threshold=0.5):
+    # Dự đoán nhãn lớp có xác suất hậu nghiệm cao nhất.
+    def predict(self, X):
         # Hướng dẫn:
-        # 1. Lấy xác suất từ self.predict_proba(X).
-        # 2. Trả về mảng nhị phân: (probs >= threshold).astype(int).
+        # 1. Gọi self.predict_proba(X) và ánh xạ argmax qua self.classes_.
         raise NotImplementedError("Hãy tự cài đặt hàm predict tại đây")
 
 
 if __name__ == "__main__":
-    clf = LogisticRegression(lr=0.05)
-    print('LogisticRegression initialized successfully.')
+    print(LogisticRegression())

@@ -1,30 +1,37 @@
 import numpy as np
 
-# Mạng Bayes biểu diễn cấu trúc phụ thuộc xác suất có hướng không chu trình (DAG).
+
+# Mạng Bayes (Directed Acyclic Graph) biểu diễn phân phối đồng thời nhân tử hóa qua các bảng CPT.
 class BayesianNetwork:
-    # Khởi tạo danh sách các cạnh có hướng đại diện mối quan hệ cha-con (structure).
-    def __init__(self, structure=None):
-        self.structure = structure or []
-        self.cpds_ = {}
+    # Khởi tạo đồ thị có hướng (danh sách đỉnh, cạnh cha->con) và từ điển bảng xác suất có điều kiện CPT.
+    def __init__(self):
+        self.parents_ = {}
+        self.children_ = {}
+        self.cpts_ = {}
 
-    # Thêm bảng phân phối xác suất có điều kiện (CPD) cho biến mục tiêu.
-    def add_cpd(self, variable, cpd_table):
+    # Thêm nút biến ngẫu nhiên cùng danh sách nút cha và bảng CPT tương ứng P(X | Parents(X)).
+    def add_node(self, node, parents=None, cpt=None):
         # Hướng dẫn:
-        # 1. Lưu bảng CPD vào self.cpds_[variable].
-        # 2. Kiểm tra tính chuẩn hóa xác suất của bảng.
-        raise NotImplementedError("Hãy tự cài đặt hàm add_cpd tại đây")
+        # 1. Lưu quan hệ cha -> con vào self.parents_ và self.children_ (kiểm tra không tạo chu trình DAG).
+        # 2. Lưu mảng NumPy bảng CPT (đã chuẩn hóa tổng = 1 theo trục trạng thái nút) vào self.cpts_[node].
+        raise NotImplementedError("Hãy tự cài đặt hàm add_node tại đây")
 
-    # Thực hiện suy luận xác suất P(query_var | evidence) bằng loại bỏ biến (Variable Elimination).
-    def infer(self, query_var, evidence=None):
+    # Kiểm tra độc lập có điều kiện (d-Separation) giữa hai tập biến X và Y khi biết tập chứng cứ Z bằng thuật toán Bayes-Ball.
+    def is_d_separated(self, x, y, evidence_set):
         # Hướng dẫn:
-        # 1. Lọc các bảng CPD liên quan tới query_var và evidence.
-        # 2. Cố định các biến quan sát trong evidence.
-        # 3. Triệt tiêu (sum out) lần lượt các biến ẩn không quan tâm.
-        # 4. Nhân các nhân tử còn lại và chuẩn hóa xác suất tổng bằng 1.
-        # 5. Trả về phân phối xác suất của query_var.
-        raise NotImplementedError("Hãy tự cài đặt hàm infer tại đây")
+        # 1. Tìm tập tổ tiên của evidence_set để xử lý chính xác cấu trúc V-structure (collider A -> C <- B).
+        # 2. Duyệt đường đi có hướng (chain, fork, collider) kiểm tra đường dẫn bị chặn hay mở.
+        # 3. Trả về True nếu không tồn tại đường đi hoạt động (active trail) nào giữa x và y.
+        raise NotImplementedError("Hãy tự cài đặt hàm is_d_separated tại đây")
+
+    # Suy luận chính xác phân phối hậu nghiệm P(query | evidence) bằng thuật toán khử biến (Variable Elimination).
+    def query(self, query_vars, evidence=None, elimination_order=None):
+        # Hướng dẫn:
+        # 1. Cắt lát (reduce) các bảng CPT theo các giá trị đã quan sát trong evidence.
+        # 2. Lần lượt khử từng biến ẩn theo elimination_order: nhân tất cả factor chứa biến đó rồi cộng biên (sum out).
+        # 3. Nhân các factor còn lại trên query_vars và chuẩn hóa để tổng bằng 1.
+        raise NotImplementedError("Hãy tự cài đặt hàm query tại đây")
 
 
 if __name__ == "__main__":
-    bn = BayesianNetwork()
-    print('BayesianNetwork initialized successfully.')
+    print(BayesianNetwork())

@@ -1,40 +1,49 @@
 import numpy as np
 
-# Hồi quy sườn phi tuyến áp dụng Kernel Trick (RBF / Polynomial / Linear).
-class KernelRidgeRegression:
-    # Khởi tạo hệ số điều chuẩn alpha, loại kernel và tham số gamma.
-    def __init__(self, alpha=1.0, kernel='rbf', gamma=0.1):
-        self.alpha = alpha
+
+# Tập hợp các hàm nhân dương xác định (Mercer Kernels: Linear, Polynomial, RBF/Gaussian).
+class KernelFunction:
+    # Khởi tạo loại kernel và các siêu tham số gamma, degree, coef0.
+    def __init__(self, kernel="rbf", gamma=1.0, degree=3, coef0=1.0):
         self.kernel = kernel
         self.gamma = gamma
-        self.dual_coef_ = None
-        self.X_fit_ = None
+        self.degree = degree
+        self.coef0 = coef0
 
-    # Tính toán ma trận hạt nhân Gram K giữa hai tập dữ liệu X1 và X2.
-    def compute_kernel(self, X1, X2):
+    # Tính ma trận Gram K(X, Y) kích thước (N_X, N_Y) bằng phép toán ma trận NumPy.
+    def compute(self, X, Y=None):
         # Hướng dẫn:
-        # 1. Nếu kernel == 'linear': K = X1 @ X2.T.
-        # 2. Nếu kernel == 'rbf': K = exp(-gamma * ||X1 - X2||^2).
-        # 3. Trả về ma trận Gram K.
-        raise NotImplementedError("Hãy tự cài đặt hàm compute_kernel tại đây")
+        # 1. Nếu Y is None: đặt Y = X.
+        # 2. 'linear': X @ Y.T.
+        # 3. 'poly': (self.gamma * (X @ Y.T) + self.coef0) ** self.degree.
+        # 4. 'rbf': tính khoảng cách bình phương ||x||^2 + ||y||^2 - 2 x^T y (kẹp >= 0) rồi trả về exp(-gamma * dist_sq).
+        raise NotImplementedError("Hãy tự cài đặt hàm compute tại đây")
 
-    # Tìm nghiệm đóng cho vector hệ số đối ngẫu: dual_coef = (K + alpha * I)^(-1) * y.
+
+# Hồi quy Ridge trong không gian RKHS (Kernel Ridge Regression) ứng dụng Định lý Representer.
+class KernelRidgeRegression:
+    # Khởi tạo hệ số điều chuẩn alpha và cấu hình hàm nhân KernelFunction.
+    def __init__(self, alpha=1.0, kernel="rbf", gamma=1.0, degree=3, coef0=1.0):
+        self.alpha = alpha
+        self.kernel_fn = KernelFunction(kernel=kernel, gamma=gamma, degree=degree, coef0=coef0)
+        self.X_train_ = None
+        self.dual_coef_ = None
+
+    # Giải hệ phương trình đối ngẫu (K + alpha * I) c = y bằng phân rã Cholesky/solve.
     def fit(self, X, y):
         # Hướng dẫn:
-        # 1. Lưu X vào self.X_fit_.
-        # 2. Tính ma trận Gram K = self.compute_kernel(X, X).
-        # 3. Giải hệ tuyến tính (K + alpha * np.eye(n)) @ dual_coef = y.
-        # 4. Lưu nghiệm vào self.dual_coef_.
+        # 1. Lưu self.X_train_ = X và tính ma trận Gram K = self.kernel_fn.compute(X, X).
+        # 2. Giải hệ (K + self.alpha * np.eye(N)) @ c = y bằng np.linalg.solve.
+        # 3. Lưu nghiệm đối ngẫu c vào self.dual_coef_.
         raise NotImplementedError("Hãy tự cài đặt hàm fit tại đây")
 
-    # Dự đoán giá trị đầu ra cho các mẫu mới: y_pred = K_test @ dual_coef.
+    # Dự đoán giá trị đầu ra qua tổ hợp tuyến tính hạt nhân K(X_new, X_train) @ dual_coef_.
     def predict(self, X):
         # Hướng dẫn:
-        # 1. Tính ma trận kernel giữa X và self.X_fit_.
+        # 1. Tính K_test = self.kernel_fn.compute(X, self.X_train_).
         # 2. Trả về K_test @ self.dual_coef_.
         raise NotImplementedError("Hãy tự cài đặt hàm predict tại đây")
 
 
 if __name__ == "__main__":
-    krr = KernelRidgeRegression(kernel='rbf')
-    print('KernelRidgeRegression initialized successfully.')
+    print(KernelFunction(), KernelRidgeRegression())
