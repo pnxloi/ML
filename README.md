@@ -10,32 +10,13 @@ Một kho lưu trữ hệ thống hóa **lý thuyết toán học chuyên sâu**
 
 ---
 
-## Tổng quan Kiến trúc
+## Tổng quan
 
-Dự án được thiết kế xoay quanh ba trụ cột đồng bộ **1–1**:
-
-| Trụ cột | Thư mục / Tệp | Mô tả |
+| Thành phần | Vị trí | Mô tả |
 |---|---|---|
-| **Lý thuyết & Dẫn xuất Toán học** | [`theory/`](./theory) | 68 notebook `.ipynb` chuẩn hóa theo khung **6 mục**, chú trọng ổn định số học và bản chất toán học (Frequentist vs. Bayesian, Đối ngẫu lồi & KKT, RKHS, Lý thuyết Đồ thị Phổ, Lý thuyết Thông tin/ELBO, PAC & VC-Dimension). |
-| **Cài đặt Thuật toán (NumPy)** | [`algorithms/`](./algorithms) | 68 module `.py` khớp tên 1–1 với `theory/`, tuân thủ nguyên tắc **KISS & SOLID**, sử dụng bộ giao diện tối giản tại [`base.py`](./algorithms/base.py) và các toán tử ổn định số học tại [`utils.py`](./algorithms/utils.py). |
-| **Kiểm thử & Đối chiếu Thực nghiệm** | [`tests/test_algorithms.py`](./tests/test_algorithms.py), [`sklearn_practice.ipynb`](./sklearn_practice.ipynb) | Bộ kiểm thử tự động xác minh toàn bộ 68 module (đồng bộ 1–1, cú pháp, hành vi hội tụ/tiên đề toán học, chạy không cảnh báo) cùng 46 bài thực hành trực quan hóa với `scikit-learn`. |
-
-### Chuẩn hóa Nội dung Lý thuyết (Khung 6 Mục)
-
-Mỗi notebook trong `theory/` được biên soạn nhất quán theo 6 phần nhằm cân bằng giữa trực giác hình học, độ chặt chẽ toán học và khả năng triển khai thực tế:
-
-1. **Ý tưởng Cốt lõi & Giả định** — Động cơ mô hình hóa, giả định thống kê và điều kiện biên.
-2. **Thiết lập Bài toán & Hàm Mục tiêu** — Định nghĩa không gian giả thuyết, hàm mất mát và điều chuẩn.
-3. **Cơ chế Học & Tối ưu hóa** — Dẫn xuất nghiệm đóng, gradient, đối ngẫu hoặc quy tắc cập nhật lặp.
-4. **Thuật toán, Độ phức tạp & Ổn định Số học** — Mã giả, độ phức tạp thời gian/bộ nhớ và kỹ thuật chống tràn/triệt tiêu số học (Cholesky, Log-Sum-Exp, Scaling Factors, Gradient Clipping).
-5. **Siêu tham số, Đánh đổi & Phạm vi Áp dụng** — Đánh đổi Bias–Variance, nhược điểm thực tế và tiêu chí lựa chọn mô hình.
-6. **Toán học Đằng sau & Góc nhìn Chuyên sâu** — Liên kết với các nền tảng lý thuyết (tương đương MLE/MAP, bất đẳng thức tập trung, lý thuyết phổ, hình học đa tạp, tiên đề Shapley).
-
-### Nguyên tắc Thiết kế Mã nguồn (KISS & SOLID)
-
-- **Giao diện thống nhất (LSP & ISP):** Các thành phần cốt lõi trong [`algorithms/base.py`](./algorithms/base.py) được tách thành các giao diện nhỏ, độc lập (`BaseEstimator`, `TransformerMixin`, `PredictorMixin`, `ClusterMixin`, `BaseOptimizer`, `BaseKernel`, `BaseLayer`), cho phép thay thế linh hoạt giữa các mô hình trong `StackingEnsemble`, `NestedCrossValidation`, `RecursiveFeatureElimination` hay `SelfTrainingClassifier`.
-- **Mở rộng không sửa mã cũ (OCP & DIP):** Các mô hình nhân (`KernelRidgeRegression`, `KernelPCA`, `SequentialMinimalOptimization`) và kiến trúc mạng sâu (`MultilayerPerceptron`, `ConvolutionalNeuralNetwork`) nhận trực tiếp đối tượng `BaseKernel` hoặc chuỗi `BaseLayer` từ bên ngoài.
-- **Tối giản & Ổn định số học (KISS & DRY):** Gom các phép toán nền tảng (`sigmoid`, `softmax`, `log_sum_exp`, `pairwise_sq_dists`, `add_bias`, `one_hot`) vào [`algorithms/utils.py`](./algorithms/utils.py), giữ mã nguồn từng thuật toán ngắn gọn, bám sát công thức toán học.
+| **Lý thuyết & Dẫn xuất Toán học** | [`theory/`](./theory) | 68 notebook `.ipynb` trình bày công thức, dẫn xuất tối ưu, độ phức tạp, ổn định số học và nền tảng toán học cho từng phương pháp. |
+| **Cài đặt Thuật toán (NumPy)** | [`algorithms/`](./algorithms) | 68 module `.py` đồng bộ 1–1 với `theory/`, triển khai từ đầu bằng `NumPy` trên lớp nền [`base.py`](./algorithms/base.py) và [`utils.py`](./algorithms/utils.py). |
+| **Kiểm thử & Thực hành** | [`tests/test_algorithms.py`](./tests/test_algorithms.py), [`sklearn_practice.ipynb`](./sklearn_practice.ipynb) | Bộ kiểm thử tự động cho toàn bộ 68 module và 46 bài thực hành trực quan hóa đối chiếu với `scikit-learn`. |
 
 ---
 
@@ -43,7 +24,7 @@ Mỗi notebook trong `theory/` được biên soạn nhất quán theo 6 phần 
 
 ```text
 ml-theory-and-algorithms/
-├── theory/                                # 68 notebook lý thuyết chuẩn 6 mục (17 danh mục)
+├── theory/                                # 68 notebook lý thuyết & dẫn xuất toán học (17 danh mục)
 ├── algorithms/                            # 68 module cài đặt từ đầu bằng NumPy (đồng bộ 1–1 với theory/)
 │   ├── base.py                            # Giao diện cốt lõi: BaseEstimator, BaseOptimizer, BaseKernel, BaseLayer
 │   ├── utils.py                           # Các hàm toán học ổn định số học dùng chung
