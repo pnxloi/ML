@@ -1,37 +1,95 @@
 import numpy as np
+from algorithms.base import BaseEstimator
+from algorithms.utils import pairwise_dists
 
 
 # Thuật toán UMAP xây dựng Tập đơn hình mờ (Fuzzy Simplicial Set) và tối ưu Fuzzy Cross-Entropy bằng Negative Sampling.
-class UMAP:
-    # Khởi tạo số láng giềng k, khoảng cách tối thiểu min_dist, số chiều, số epoch và tốc độ học.
-    def __init__(self, n_neighbors=15, min_dist=0.1, n_components=2, n_epochs=200, lr=1.0, random_state=None):
+class UMAP(BaseEstimator):
+    # Khởi tạo số láng giềng k, min_dist, số chiều nhúng, số epoch, tốc độ học và seed.
+    def __init__(self, n_neighbors=10, min_dist=0.1, n_components=2, n_epochs=120, lr=1.0, n_neg_samples=5, random_state=None):
         self.n_neighbors = n_neighbors
         self.min_dist = min_dist
         self.n_components = n_components
         self.n_epochs = n_epochs
         self.lr = lr
+        self.n_neg_samples = n_neg_samples
         self.random_state = random_state
         self.embedding_ = None
 
-    # Xây dựng đồ thị xác suất mờ không gian cao chiều P = P_dir + P_dir^T - P_dir * P_dir^T (Fuzzy Set Union).
-    def _build_fuzzy_simplicial_set(self, X):
-        # Hướng dẫn:
-        # 1. Tìm k láng giềng gần nhất và khoảng cách rho_i tới láng giềng gần nhất đầu tiên (đảm bảo liên thông cục bộ).
-        # 2. Tìm kiếm nhị phân sigma_i sao cho sum_{j=1..k} exp(-max(0, d_ij - rho_i) / sigma_i) = log2(k).
-        # 3. Tính ma trận trọng số có hướng P_dir và hợp mờ đối xứng P = P_dir + P_dir.T - P_dir * P_dir.T.
-        raise NotImplementedError("Hãy tự cài đặt hàm _build_fuzzy_simplicial_set tại đây")
+    # Xây dựng đồ thị xác suất mờ không gian cao chiều P = P_dir + P_dir^T - P_dir * P_dir^T.
+    def _fuzzy_graph(self, X):
+        n = X.shape[0]
+        k = min(self.n_neighbors, n - 1)
+        D = pairwise_dists(X)
+        np.fill_diagonal(D, np.inf)
+        P_dir = np.zeros((n, n), dtype=float)
+        target = np.log2(max(k, 2))
 
-    # Tối ưu bố cục nhúng Y (khởi tạo phổ hoặc ngẫu nhiên) bằng lực hút theo cạnh dương và lực đẩy negative sampling.
+        for i in range(n):
+            nbrs = np.argsort(D[i])[:k]
+            d_nbr = D[i, nbrs]
+            rho = float(d_nbr[0])
+            lo, hi, sigma = 1e-5, 100.0, 1.0
+            for _ in range(30):
+                val = float(np.sum(np.exp(-np.maximum(0.0, d_nbr - rho) / sigma)))
+                if abs(val - target) < 1e-4:
+                    break
+                if val > target:
+                    hi = sigma
+                else:
+                    lo = sigma
+                sigma = 0.5 * (lo + hi)
+            P_dir[i, nbrs] = np.exp(-np.maximum(0.0, d_nbr - rho) / (sigma + 1e-12))
+
+        return P_dir + P_dir.T - P_dir * P_dir.T
+
+    # Tối ưu tọa độ nhúng Y bằng lực hút theo cạnh mờ và lực đẩy lấy mẫu âm (Negative Sampling).
+    def fit(self, X, y=None):
+        X = np.asarray(X, dtype=float)
+        n = X.shape[0]
+        rng = np.random.default_rng(self.random_state)
+        P = self._fuzzy_graph(X)
+        a, b = 1.6, 0.9
+
+        L = np.diag(np.sum(P, axis=1)) - P
+        _, eigvecs = np.linalg.eigh(L)
+        Y = eigvecs[:, 1 : self.n_components + 1].copy()
+        Y = Y / (np.std(Y) + 1e-8)
+
+        rows, cols = np.where(P > 1e-3)
+        weights = P[rows, cols]
+
+        for epoch in range(self.n_epochs):
+            alpha = self.lr * (1.0 - epoch / max(self.n_epochs, 1))
+            for idx in rng.permutation(rows.size):
+                if rng.random() > weights[idx]:
+                    continue
+                i, j = rows[idx], cols[idx]
+                diff = Y[i] - Y[j]
+                d2 = float(np.dot(diff, diff)) + 1e-6
+                grad_coef = (-2.0 * a * b * (d2 ** (b - 1.0))) / (1.0 + a * (d2 ** b))
+                step = np.clip(grad_coef * diff, -4.0, 4.0)
+                Y[i] += alpha * step
+                Y[j] -= alpha * step
+
+                for _ in range(self.n_neg_samples):
+                    k = int(rng.integers(0, n))
+                    if k == i:
+                        continue
+                    diff_k = Y[i] - Y[k]
+                    d2_k = float(np.dot(diff_k, diff_k)) + 1e-6
+                    rep_coef = (2.0 * b) / ((0.001 + d2_k) * (1.0 + a * (d2_k ** b)))
+                    Y[i] += alpha * np.clip(rep_coef * diff_k, -4.0, 4.0)
+
+        self.embedding_ = Y
+        return self
+
+    # Khớp UMAP và trả về tọa độ nhúng thấp chiều.
     def fit_transform(self, X):
-        # Hướng dẫn:
-        # 1. Tính đồ thị mờ P = _build_fuzzy_simplicial_set(X) và ước lượng tham số đường cong (a, b) từ min_dist.
-        # 2. Khởi tạo Y (bằng Spectral Embedding của P hoặc ngẫu nhiên).
-        # 3. Lặp qua n_epochs với bước học giảm tuyến tính: với mỗi cạnh (i, j) lấy mẫu theo P_ij:
-        #    a. Lực hút: cập nhật y_i, y_j kéo gần theo đạo hàm của log(1 / (1 + a * d^{2b})).
-        #    b. Lực đẩy: lấy m mẫu âm k ngẫu nhiên và đẩy y_i ra xa y_k theo đạo hàm của log(1 - q_ik).
-        # 4. Lưu và trả về self.embedding_.
-        raise NotImplementedError("Hãy tự cài đặt hàm fit_transform tại đây")
+        return self.fit(X).embedding_
 
 
 if __name__ == "__main__":
-    print(UMAP())
+    rng = np.random.default_rng(0)
+    X = np.vstack([rng.normal(-3, 0.5, (15, 4)), rng.normal(3, 0.5, (15, 4))])
+    print("UMAP shape:", UMAP(n_neighbors=6, n_epochs=60, random_state=0).fit_transform(X).shape)

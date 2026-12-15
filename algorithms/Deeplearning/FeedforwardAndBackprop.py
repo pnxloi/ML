@@ -1,81 +1,119 @@
 import numpy as np
+from algorithms.base import BaseLayer
+from algorithms.utils import one_hot, sigmoid, softmax
 
 
-# Lớp kết nối đầy đủ (Dense / Linear Layer) hỗ trợ khởi tạo Xavier/He và lan truyền ngược Reverse-mode AD.
-class DenseLayer:
-    # Khởi tạo trọng số W (in_features, out_features) theo chuẩn Xavier/He và bias b bằng 0.
+# Lớp kết nối đầy đủ (Dense Layer) với khởi tạo Xavier/He và lan truyền ngược Reverse-mode AD.
+class DenseLayer(BaseLayer):
+    # Khởi tạo trọng số W và bias b cho phép ánh xạ từ in_features sang out_features.
     def __init__(self, in_features, out_features, init="he", random_state=None):
-        self.in_features = in_features
-        self.out_features = out_features
-        self.init = init
-        self.random_state = random_state
-        self.W = None
-        self.b = None
-        self.dW = None
-        self.db = None
-        self.X_cache_ = None
+        rng = np.random.default_rng(random_state)
+        scale = np.sqrt(2.0 / in_features) if init == "he" else np.sqrt(2.0 / (in_features + out_features))
+        self.W = rng.normal(0.0, scale, size=(in_features, out_features))
+        self.b = np.zeros((1, out_features), dtype=float)
+        self.dW = np.zeros_like(self.W)
+        self.db = np.zeros_like(self.b)
+        self._x_cache = None
 
-    # Lan truyền xuôi Z = X @ W + b và lưu X vào bộ nhớ đệm cho bước backward.
-    def forward(self, X):
-        # Hướng dẫn:
-        # 1. Nếu self.W is None: khởi tạo theo Xavier sqrt(2/(in+out)) hoặc He sqrt(2/in) và b = zeros((1, out)).
-        # 2. Lưu self.X_cache_ = X và trả về X @ self.W + self.b.
-        raise NotImplementedError("Hãy tự cài đặt hàm forward tại đây")
+    # Lan truyền xuôi Z = X @ W + b.
+    def forward(self, X, training=True):
+        self._x_cache = X
+        return X @ self.W + self.b
 
-    # Lan truyền ngược tính dW = X^T dZ, db = sum(dZ) và trả về gradient theo đầu vào dX = dZ @ W^T.
-    def backward(self, dZ):
-        # Hướng dẫn:
-        # 1. Tính self.dW = self.X_cache_.T @ dZ và self.db = np.sum(dZ, axis=0, keepdims=True).
-        # 2. Trả về dZ @ self.W.T.
-        raise NotImplementedError("Hãy tự cài đặt hàm backward tại đây")
+    # Lan truyền ngược tính dW, db và trả về gradient theo đầu vào dX.
+    def backward(self, d_out):
+        self.dW = self._x_cache.T @ d_out
+        self.db = np.sum(d_out, axis=0, keepdims=True)
+        return d_out @ self.W.T
+
+    # Trả về các cặp (tham số, gradient) cho bộ tối ưu.
+    def params_and_grads(self):
+        return [(self.W, self.dW), (self.b, self.db)]
 
 
-# Lớp hàm kích hoạt phi tuyến (ReLU, LeakyReLU, Sigmoid, Tanh, GELU) kèm đạo hàm nội bộ.
-class ActivationLayer:
-    # Khởi tạo tên hàm kích hoạt và tham số phụ (ví dụ alpha cho LeakyReLU).
+# Lớp kích hoạt phi tuyến hỗ trợ ReLU, LeakyReLU, Sigmoid và Tanh.
+class ActivationLayer(BaseLayer):
+    # Khởi tạo tên hàm kích hoạt và độ dốc âm alpha cho LeakyReLU.
     def __init__(self, activation="relu", alpha=0.01):
         self.activation = activation
         self.alpha = alpha
-        self.Z_cache_ = None
-        self.A_cache_ = None
+        self._z = None
+        self._a = None
 
-    # Áp dụng hàm kích hoạt phi tuyến lên tensor tiền kích hoạt Z.
-    def forward(self, Z):
-        # Hướng dẫn:
-        # 1. Lưu Z vào self.Z_cache_ và tính A theo self.activation ('relu', 'leaky_relu', 'sigmoid', 'tanh').
-        # 2. Lưu A vào self.A_cache_ và trả về A.
-        raise NotImplementedError("Hãy tự cài đặt hàm forward tại đây")
+    # Áp dụng hàm kích hoạt phi tuyến lên tiền kích hoạt Z.
+    def forward(self, Z, training=True):
+        self._z = Z
+        if self.activation == "relu":
+            self._a = np.maximum(0.0, Z)
+        elif self.activation == "leaky_relu":
+            self._a = np.where(Z > 0.0, Z, self.alpha * Z)
+        elif self.activation == "sigmoid":
+            self._a = sigmoid(Z)
+        elif self.activation == "tanh":
+            self._a = np.tanh(Z)
+        else:
+            raise ValueError(f"Hàm kích hoạt không hỗ trợ: {self.activation}")
+        return self._a
 
-    # Nhân phần tử gradient thượng nguồn dA với đạo hàm cục bộ f'(Z).
-    def backward(self, dA):
-        # Hướng dẫn:
-        # 1. Tính local_grad theo self.activation (ví dụ ReLU: (Z > 0), Sigmoid: A*(1 - A), Tanh: 1 - A^2).
-        # 2. Trả về dA * local_grad.
-        raise NotImplementedError("Hãy tự cài đặt hàm backward tại đây")
+    # Nhân gradient thượng nguồn với đạo hàm cục bộ f'(Z).
+    def backward(self, d_out):
+        if self.activation == "relu":
+            return d_out * (self._z > 0.0)
+        if self.activation == "leaky_relu":
+            return d_out * np.where(self._z > 0.0, 1.0, self.alpha)
+        if self.activation == "sigmoid":
+            return d_out * (self._a * (1.0 - self._a))
+        return d_out * (1.0 - self._a ** 2)
 
 
-# Mạng truyền thẳng nhiều tầng (Multilayer Perceptron) kết nối tuần tự Dense + Activation và tối ưu Backprop.
+# Mạng truyền thẳng nhiều tầng (MLP) lắp ghép bất kỳ chuỗi BaseLayer nào (LSP & OCP).
 class MultilayerPerceptron:
-    # Khởi tạo danh sách kiến trúc tầng, hàm mất mát ('mse' hoặc 'cross_entropy') và tốc độ học.
-    def __init__(self, layers=None, loss="cross_entropy", lr=0.01):
-        self.layers = layers if layers is not None else []
+    # Khởi tạo danh sách tầng, hàm mất mát ('cross_entropy' hoặc 'mse') và tốc độ học.
+    def __init__(self, layers, loss="cross_entropy", lr=0.05):
+        self.layers = list(layers)
         self.loss = loss
         self.lr = lr
 
-    # Thực hiện lượt truyền xuôi qua toàn bộ danh sách self.layers.
-    def forward(self, X):
-        # Hướng dẫn:
-        # 1. Duyệt từng layer trong self.layers: out = layer.forward(out) và trả về đầu ra tầng cuối.
-        raise NotImplementedError("Hãy tự cài đặt hàm forward tại đây")
+    # Truyền xuôi dữ liệu X qua toàn bộ chuỗi tầng.
+    def forward(self, X, training=True):
+        out = np.asarray(X, dtype=float)
+        for layer in self.layers:
+            out = layer.forward(out, training=training)
+        return out
 
-    # Thực hiện lan truyền ngược từ đạo hàm hàm mất mát cuối về tầng đầu và cập nhật tham số.
+    # Thực hiện một bước huấn luyện (forward -> loss -> backward -> cập nhật trọng số) và trả về loss.
     def train_step(self, X, y):
-        # Hướng dẫn:
-        # 1. Chạy forward(X), tính giá trị loss và gradient khởi đầu dOut (dùng Softmax+CrossEntropy gộp p - y ổn định).
-        # 2. Duyệt ngược reversed(self.layers): grad = layer.backward(grad).
-        # 3. Cập nhật W, b của các DenseLayer bằng SGD (hoặc bộ tối ưu từ Optimization/GradientDescentVariants.py).
-        raise NotImplementedError("Hãy tự cài đặt hàm train_step tại đây")
+        logits = self.forward(X, training=True)
+        n = logits.shape[0]
+        if self.loss == "cross_entropy":
+            probs = softmax(logits, axis=1)
+            Y_oh = one_hot(y, logits.shape[1]) if np.asarray(y).ndim == 1 else np.asarray(y, dtype=float)
+            loss_val = float(-np.mean(np.sum(Y_oh * np.log(probs + 1e-12), axis=1)))
+            grad = (probs - Y_oh) / n
+        else:
+            y_arr = np.asarray(y, dtype=float).reshape(logits.shape)
+            diff = logits - y_arr
+            loss_val = float(0.5 * np.mean(diff ** 2))
+            grad = diff / n
+
+        for layer in reversed(self.layers):
+            grad = layer.backward(grad)
+        for layer in self.layers:
+            for param, g in layer.params_and_grads():
+                param -= self.lr * g
+        return loss_val
+
+    # Dự đoán nhãn lớp hoặc giá trị hồi quy ở chế độ inference.
+    def predict(self, X):
+        out = self.forward(X, training=False)
+        return np.argmax(out, axis=1) if self.loss == "cross_entropy" else out
 
 
 if __name__ == "__main__":
-    print(DenseLayer(4, 8), ActivationLayer("relu"), MultilayerPerceptron())
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(80, 2))
+    y = ((X[:, 0] * X[:, 1]) > 0).astype(int)
+    mlp = MultilayerPerceptron([DenseLayer(2, 16, random_state=0), ActivationLayer("relu"), DenseLayer(16, 2, random_state=1)], lr=0.2)
+    for _ in range(250):
+        mlp.train_step(X, y)
+    print("MLP XOR acc:", float(np.mean(mlp.predict(X) == y)))

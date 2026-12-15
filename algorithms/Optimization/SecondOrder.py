@@ -1,7 +1,21 @@
 import numpy as np
 
 
-# Phương pháp Newton-Raphson bậc 2 dùng ma trận Hessian và tìm kiếm bước học Armijo (Backtracking).
+# Tìm bước học alpha thỏa điều kiện giảm đủ Armijo dọc hướng đi xuống d.
+def _backtracking_line_search(theta, d, g, loss_fn, c1=1e-4, rho=0.5, max_steps=30):
+    alpha = 1.0
+    f0 = float(loss_fn(theta))
+    slope = float(np.dot(g, d))
+    if slope >= 0:
+        return 1e-3
+    for _ in range(max_steps):
+        if float(loss_fn(theta + alpha * d)) <= f0 + c1 * alpha * slope:
+            return alpha
+        alpha *= rho
+    return alpha
+
+
+# Phương pháp Newton-Raphson bậc 2 giải hệ tuyến tính Hessian có damping và line search Armijo.
 class NewtonRaphson:
     # Khởi tạo số vòng lặp tối đa, ngưỡng hội tụ và hệ số damping giữ Hessian xác định dương.
     def __init__(self, max_iters=100, tol=1e-6, damping=1e-6):
@@ -10,69 +24,118 @@ class NewtonRaphson:
         self.damping = damping
         self.loss_history_ = []
 
-    # Tìm bước học alpha thỏa điều kiện giảm đủ Armijo dọc hướng Newton d.
-    def _backtracking_line_search(self, theta, d, g, loss_fn, c1=1e-4, rho=0.5):
-        # Hướng dẫn:
-        # 1. Bắt đầu từ alpha = 1.0, tính f0 = loss_fn(theta) và slope = np.dot(g, d).
-        # 2. Khi loss_fn(theta + alpha * d) > f0 + c1 * alpha * slope: giảm alpha *= rho.
-        # 3. Trả về alpha.
-        raise NotImplementedError("Hãy tự cài đặt hàm _backtracking_line_search tại đây")
-
-    # Tối ưu hóa hàm mục tiêu bằng hướng Newton giải hệ tuyến tính (H + damping*I) d = -g.
+    # Cực tiểu hóa hàm mục tiêu dùng gradient và ma trận Hessian giải tích.
     def minimize(self, theta_init, loss_fn, grad_fn, hess_fn):
-        # Hướng dẫn:
-        # 1. Lặp tới max_iters: tính g = grad_fn(theta) và H = hess_fn(theta).
-        # 2. Kiểm tra điều kiện dừng ||g||_2 < self.tol.
-        # 3. Giải hệ (H + self.damping * I) d = -g bằng np.linalg.solve (KHÔNG nghịch đảo H trực tiếp).
-        # 4. Tìm alpha bằng backtracking line search, cập nhật theta += alpha * d và trả về theta.
-        raise NotImplementedError("Hãy tự cài đặt hàm minimize tại đây")
+        theta = np.array(theta_init, dtype=float, copy=True)
+        self.loss_history_ = []
+        d = theta.shape[0]
+        for _ in range(self.max_iters):
+            self.loss_history_.append(float(loss_fn(theta)))
+            g = np.asarray(grad_fn(theta), dtype=float)
+            if np.linalg.norm(g) < self.tol:
+                break
+            H = np.asarray(hess_fn(theta), dtype=float)
+            direction = np.linalg.solve(H + self.damping * np.eye(d), -g)
+            alpha = _backtracking_line_search(theta, direction, g, loss_fn)
+            theta = theta + alpha * direction
+        return theta
 
 
-# Phương pháp Quasi-Newton BFGS cập nhật xấp xỉ nghịch đảo Hessian H_k có bậc 2 (rank-2 update).
+# Phương pháp Quasi-Newton BFGS cập nhật xấp xỉ nghịch đảo Hessian hạng 2 không cần tính Hessian.
 class BFGSOptimizer:
-    # Khởi tạo số vòng lặp tối đa và ngưỡng hội tụ theo chuẩn gradient.
+    # Khởi tạo số vòng lặp tối đa và ngưỡng dừng theo chuẩn gradient.
     def __init__(self, max_iters=200, tol=1e-6):
         self.max_iters = max_iters
         self.tol = tol
         self.loss_history_ = []
 
-    # Tối ưu hóa không cần tính ma trận Hessian tường minh bằng cập nhật nghịch đảo BFGS.
+    # Cực tiểu hóa hàm mục tiêu bằng cập nhật nghịch đảo BFGS.
     def minimize(self, theta_init, loss_fn, grad_fn):
-        # Hướng dẫn:
-        # 1. Khởi tạo H = np.eye(d) và g = grad_fn(theta).
-        # 2. Mỗi bước: tính hướng p = -H @ g, tìm bước alpha thỏa điều kiện Wolfe/Armijo.
-        # 3. Tính s = theta_new - theta và y = g_new - g; kiểm tra điều kiện độ cong s^T y > 1e-10.
-        # 4. Cập nhật H = (I - rho * s y^T) H (I - rho * y s^T) + rho * s s^T với rho = 1 / (y^T s).
-        # 5. Dừng khi ||g_new||_2 < self.tol và trả về theta.
-        raise NotImplementedError("Hãy tự cài đặt hàm minimize tại đây")
+        theta = np.array(theta_init, dtype=float, copy=True)
+        d = theta.shape[0]
+        H = np.eye(d)
+        g = np.asarray(grad_fn(theta), dtype=float)
+        self.loss_history_ = []
+        for _ in range(self.max_iters):
+            self.loss_history_.append(float(loss_fn(theta)))
+            if np.linalg.norm(g) < self.tol:
+                break
+            p = -H @ g
+            alpha = _backtracking_line_search(theta, p, g, loss_fn)
+            theta_next = theta + alpha * p
+            g_next = np.asarray(grad_fn(theta_next), dtype=float)
+            s = theta_next - theta
+            y = g_next - g
+            sy = float(np.dot(s, y))
+            if sy > 1e-10:
+                rho = 1.0 / sy
+                I = np.eye(d)
+                V = I - rho * np.outer(s, y)
+                H = V @ H @ V.T + rho * np.outer(s, s)
+            theta, g = theta_next, g_next
+        return theta
 
 
-# Phương pháp L-BFGS (Limited-memory BFGS) chỉ lưu m cặp (s_i, y_i) gần nhất với thuật toán Two-Loop Recursion.
+# Phương pháp L-BFGS dùng bộ nhớ trượt m cặp (s, y) và đệ quy hai vòng O(m*d).
 class LBFGSOptimizer:
-    # Khởi tạo kích thước bộ nhớ lịch sử m, số vòng lặp tối đa và ngưỡng dừng.
+    # Khởi tạo kích thước lịch sử m, số vòng lặp tối đa và ngưỡng hội tụ.
     def __init__(self, m=10, max_iters=200, tol=1e-6):
         self.m = m
         self.max_iters = max_iters
         self.tol = tol
+        self.loss_history_ = []
 
-    # Tính hướng tìm kiếm -H_k g_k trong O(m*d) mà không tạo ma trận H_k kích thước d x d.
-    def _two_loop_recursion(self, g, s_list, y_list):
-        # Hướng dẫn:
-        # 1. Vòng lặp ngược i = k-1 .. k-m: tính alpha_i = rho_i * (s_i^T q) và q -= alpha_i * y_i.
-        # 2. Khởi tạo r = gamma_k * q với gamma_k = (s_{-1}^T y_{-1}) / (y_{-1}^T y_{-1}).
-        # 3. Vòng lặp xuôi i = k-m .. k-1: beta = rho_i * (y_i^T r), r += s_i * (alpha_i - beta).
-        # 4. Trả về hướng đi xuống -r.
-        raise NotImplementedError("Hãy tự cài đặt hàm _two_loop_recursion tại đây")
+    # Tính hướng tìm kiếm -H_k g_k trong O(m*d) bằng Two-Loop Recursion.
+    @staticmethod
+    def _two_loop_recursion(g, s_list, y_list):
+        q = g.copy()
+        alphas = []
+        rhos = []
+        for s, y in zip(reversed(s_list), reversed(y_list)):
+            rho = 1.0 / float(np.dot(y, s))
+            a = rho * float(np.dot(s, q))
+            q = q - a * y
+            alphas.append(a)
+            rhos.append(rho)
+        if s_list:
+            gamma = float(np.dot(s_list[-1], y_list[-1])) / (float(np.dot(y_list[-1], y_list[-1])) + 1e-12)
+        else:
+            gamma = 1.0
+        r = gamma * q
+        for s, y, a, rho in zip(s_list, y_list, reversed(alphas), reversed(rhos)):
+            b = rho * float(np.dot(y, r))
+            r = r + s * (a - b)
+        return -r
 
-    # Tối ưu hóa bài toán nhiều chiều bằng L-BFGS với hàng đợi trượt độ dài m.
+    # Cực tiểu hóa hàm mục tiêu nhiều chiều bằng L-BFGS.
     def minimize(self, theta_init, loss_fn, grad_fn):
-        # Hướng dẫn:
-        # 1. Duy trì danh sách s_list, y_list tối đa self.m phần tử gần nhất.
-        # 2. Mỗi vòng gọi _two_loop_recursion lấy hướng p, tìm bước alpha bằng line search.
-        # 3. Cập nhật theta, lưu cặp (s, y) nếu s^T y > 1e-10 (xóa cặp cũ nhất nếu vượt m).
-        # 4. Trả về theta khi ||g||_2 < self.tol.
-        raise NotImplementedError("Hãy tự cài đặt hàm minimize tại đây")
+        theta = np.array(theta_init, dtype=float, copy=True)
+        g = np.asarray(grad_fn(theta), dtype=float)
+        s_list, y_list = [], []
+        self.loss_history_ = []
+        for _ in range(self.max_iters):
+            self.loss_history_.append(float(loss_fn(theta)))
+            if np.linalg.norm(g) < self.tol:
+                break
+            p = self._two_loop_recursion(g, s_list, y_list)
+            alpha = _backtracking_line_search(theta, p, g, loss_fn)
+            theta_next = theta + alpha * p
+            g_next = np.asarray(grad_fn(theta_next), dtype=float)
+            s, y = theta_next - theta, g_next - g
+            if float(np.dot(s, y)) > 1e-10:
+                s_list.append(s)
+                y_list.append(y)
+                if len(s_list) > self.m:
+                    s_list.pop(0)
+                    y_list.pop(0)
+            theta, g = theta_next, g_next
+        return theta
 
 
 if __name__ == "__main__":
-    print(NewtonRaphson(), BFGSOptimizer(), LBFGSOptimizer())
+    f = lambda x: float((x[0] - 1.0) ** 2 + 10.0 * (x[1] + 2.0) ** 2)
+    g = lambda x: np.array([2.0 * (x[0] - 1.0), 20.0 * (x[1] + 2.0)])
+    H = lambda x: np.array([[2.0, 0.0], [0.0, 20.0]])
+    print("Newton:", np.round(NewtonRaphson().minimize([5.0, 5.0], f, g, H), 5))
+    print("BFGS:", np.round(BFGSOptimizer().minimize([5.0, 5.0], f, g), 5))
+    print("L-BFGS:", np.round(LBFGSOptimizer().minimize([5.0, 5.0], f, g), 5))

@@ -1,40 +1,68 @@
 import numpy as np
+from algorithms.base import BaseEstimator, PredictorMixin
 
 
-# Bộ phân loại AdaBoost (Forward Stagewise Additive Modeling với Exponential Loss và Decision Stumps).
-class AdaBoostClassifier:
-    # Khởi tạo số bộ học yếu n_estimators và tốc độ học learning_rate (shrinkage).
-    def __init__(self, n_estimators=50, learning_rate=1.0):
+# Bộ phân loại AdaBoost (FSAM với Exponential Loss) kết hợp tuần tự các Decision Stump có trọng số.
+class AdaBoostClassifier(BaseEstimator, PredictorMixin):
+    # Khởi tạo số bộ học yếu và tốc độ học shrinkage.
+    def __init__(self, n_estimators=30, learning_rate=1.0):
         self.n_estimators = n_estimators
         self.learning_rate = learning_rate
+        self.classes_ = None
         self.stumps_ = []
         self.alphas_ = []
 
-    # Tìm Decision Stump (cây sâu 1) tối thiểu hóa tổng trọng số lỗi phân loại trên phân phối w.
-    def _fit_weighted_stump(self, X, y, sample_weights):
-        # Hướng dẫn:
-        # 1. Duyệt mọi đặc trưng j và ngưỡng t (kèm cực tính polarity in {+1, -1}).
-        # 2. Tính lỗi có trọng số err = sum(sample_weights[pred != y]).
-        # 3. Trả về stump tốt nhất (feature, threshold, polarity) và lỗi tối thiểu err.
-        raise NotImplementedError("Hãy tự cài đặt hàm _fit_weighted_stump tại đây")
+    # Tìm Decision Stump tối thiểu hóa tổng trọng số lỗi phân loại trên phân phối mẫu w.
+    @staticmethod
+    def _fit_stump(X, y_signed, w):
+        best = {"feature": 0, "threshold": 0.0, "polarity": 1.0, "error": np.inf}
+        for j in range(X.shape[1]):
+            vals = np.unique(X[:, j])
+            thresholds = vals if vals.size == 1 else 0.5 * (vals[:-1] + vals[1:])
+            for thr in thresholds:
+                for pol in (1.0, -1.0):
+                    pred = np.where(pol * (X[:, j] - thr) >= 0.0, 1.0, -1.0)
+                    err = float(np.sum(w[pred != y_signed]))
+                    if err < best["error"]:
+                        best = {"feature": j, "threshold": float(thr), "polarity": pol, "error": err}
+        return best
 
-    # Huấn luyện chuỗi bộ học yếu cập nhật trọng số mẫu theo hàm mũ sau mỗi vòng.
+    # Huấn luyện chuỗi bộ học yếu và cập nhật trọng số mẫu theo hàm mũ.
     def fit(self, X, y):
-        # Hướng dẫn:
-        # 1. Ánh xạ nhãn y về {-1, +1} và khởi tạo phân phối đều w_i = 1 / N.
-        # 2. Lặp m = 1..n_estimators:
-        #    a. Tìm stump tối ưu trên w và kẹp err trong [1e-10, 1 - 1e-10]; dừng nếu err >= 0.5.
-        #    b. Tính trọng số mô hình alpha_m = 0.5 * learning_rate * log((1 - err) / err).
-        #    c. Cập nhật w_i <- w_i * exp(-alpha_m * y_i * h_m(x_i)) và chuẩn hóa w /= sum(w).
-        # 3. Lưu stump và alpha_m vào self.stumps_, self.alphas_.
-        raise NotImplementedError("Hãy tự cài đặt hàm fit tại đây")
+        X = np.asarray(X, dtype=float)
+        self.classes_, y_idx = np.unique(y, return_inverse=True)
+        y_s = np.where(y_idx == 1, 1.0, -1.0)
+        n = X.shape[0]
+        w = np.full(n, 1.0 / n, dtype=float)
+        self.stumps_ = []
+        self.alphas_ = []
 
-    # Kết hợp tuyến tính có trọng số H(x) = sign(sum_m alpha_m h_m(x)).
+        for _ in range(self.n_estimators):
+            stump = self._fit_stump(X, y_s, w)
+            err = float(np.clip(stump["error"], 1e-10, 1.0 - 1e-10))
+            if err >= 0.5:
+                break
+            alpha = 0.5 * self.learning_rate * float(np.log((1.0 - err) / err))
+            pred = np.where(stump["polarity"] * (X[:, stump["feature"]] - stump["threshold"]) >= 0.0, 1.0, -1.0)
+            w *= np.exp(-alpha * y_s * pred)
+            w /= np.sum(w)
+            self.stumps_.append(stump)
+            self.alphas_.append(alpha)
+        return self
+
+    # Kết hợp tuyến tính có trọng số các Decision Stump để dự đoán nhãn lớp.
     def predict(self, X):
-        # Hướng dẫn:
-        # 1. Tính tổng có trọng số dự đoán của từng stump và lấy dấu np.sign.
-        raise NotImplementedError("Hãy tự cài đặt hàm predict tại đây")
+        X = np.asarray(X, dtype=float)
+        scores = np.zeros(X.shape[0], dtype=float)
+        for stump, alpha in zip(self.stumps_, self.alphas_):
+            pred = np.where(stump["polarity"] * (X[:, stump["feature"]] - stump["threshold"]) >= 0.0, 1.0, -1.0)
+            scores += alpha * pred
+        return self.classes_[(scores >= 0.0).astype(int)]
 
 
 if __name__ == "__main__":
-    print(AdaBoostClassifier())
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(60, 2))
+    y = ((X[:, 0] ** 2 + X[:, 1] ** 2) > 1.2).astype(int)
+    clf = AdaBoostClassifier(n_estimators=25).fit(X, y)
+    print("AdaBoost acc:", float(np.mean(clf.predict(X) == y)))

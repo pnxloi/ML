@@ -1,58 +1,51 @@
 import numpy as np
 
 
-# Thuật toán Tabular Q-Learning (Off-Policy TD Control) cập nhật Q hướng về mục tiêu tối ưu max_{a'} Q(s', a').
-class TabularQLearning:
-    # Khởi tạo số trạng thái/hành động, bước học alpha, hệ số chiết khấu gamma và lịch khám phá epsilon-greedy.
-    def __init__(self, n_states, n_actions, alpha=0.1, gamma=0.99, epsilon=0.1, random_state=None):
+# Lớp nền dùng chung bảng Q và cơ chế chọn hành động epsilon-greedy cho các thuật toán TD dạng bảng.
+class _BaseTabularTD:
+    # Khởi tạo số trạng thái/hành động, tốc độ học alpha, chiết khấu gamma, epsilon và seed.
+    def __init__(self, n_states, n_actions, alpha=0.1, gamma=0.95, epsilon=0.1, random_state=None):
         self.n_states = n_states
         self.n_actions = n_actions
         self.alpha = alpha
         self.gamma = gamma
         self.epsilon = epsilon
-        self.random_state = random_state
-        self.Q_ = np.zeros((n_states, n_actions))
+        self.rng = np.random.default_rng(random_state)
+        self.Q_ = np.zeros((n_states, n_actions), dtype=float)
 
-    # Chọn hành động theo chính sách epsilon-greedy (khám phá ngẫu nhiên với xác suất epsilon, ngược lại argmax).
-    def select_action(self, state, rng=None):
-        # Hướng dẫn:
-        # 1. Với xác suất self.epsilon chọn hành động ngẫu nhiên đều trong 0..n_actions-1.
-        # 2. Ngược lại phá hòa ngẫu nhiên giữa các hành động đạt np.max(self.Q_[state]).
-        raise NotImplementedError("Hãy tự cài đặt hàm select_action tại đây")
+    # Chọn hành động theo chính sách epsilon-greedy (phá hòa ngẫu nhiên giữa các hành động cực đại).
+    def select_action(self, state):
+        if self.rng.random() < self.epsilon:
+            return int(self.rng.integers(0, self.n_actions))
+        q_s = self.Q_[state]
+        best = np.flatnonzero(q_s == np.max(q_s))
+        return int(self.rng.choice(best))
 
-    # Cập nhật bảng Q theo sai số TD off-policy: Q(s, a) += alpha * [r + gamma * max_a' Q(s', a') * (1 - done) - Q(s, a)].
+
+# Thuật toán Tabular Q-Learning (Off-Policy TD Control) cập nhật về mục tiêu tối ưu max_{a'} Q(s', a').
+class TabularQLearning(_BaseTabularTD):
+    # Cập nhật bảng Q theo sai số TD off-policy cho chuyển trạng thái (s, a, r, s', done).
     def update(self, state, action, reward, next_state, done):
-        # Hướng dẫn:
-        # 1. Tính td_target = reward + (0.0 if done else self.gamma * np.max(self.Q_[next_state])).
-        # 2. Tính td_error = td_target - self.Q_[state, action] và cập nhật self.Q_[state, action] += self.alpha * td_error.
-        raise NotImplementedError("Hãy tự cài đặt hàm update tại đây")
+        target = reward if done else reward + self.gamma * float(np.max(self.Q_[next_state]))
+        self.Q_[state, action] += self.alpha * (target - self.Q_[state, action])
+        return self.Q_[state, action]
 
 
-# Thuật toán SARSA (On-Policy TD Control) cập nhật Q theo đúng hành động kế tiếp a' được chọn bởi chính sách hiện tại.
-class SARSA:
-    # Khởi tạo số trạng thái/hành động, bước học alpha, gamma và xác suất khám phá epsilon.
-    def __init__(self, n_states, n_actions, alpha=0.1, gamma=0.99, epsilon=0.1, random_state=None):
-        self.n_states = n_states
-        self.n_actions = n_actions
-        self.alpha = alpha
-        self.gamma = gamma
-        self.epsilon = epsilon
-        self.random_state = random_state
-        self.Q_ = np.zeros((n_states, n_actions))
-
-    # Chọn hành động theo chính sách epsilon-greedy đang được đánh giá và cải thiện.
-    def select_action(self, state, rng=None):
-        # Hướng dẫn:
-        # 1. Chọn ngẫu nhiên với xác suất epsilon, ngược lại chọn argmax Q_[state].
-        raise NotImplementedError("Hãy tự cài đặt hàm select_action tại đây")
-
-    # Cập nhật bảng Q từ bộ ngũ (s, a, r, s', a'): Q(s, a) += alpha * [r + gamma * Q(s', a') * (1 - done) - Q(s, a)].
+# Thuật toán SARSA (On-Policy TD Control) cập nhật theo đúng hành động kế tiếp a' của chính sách hiện tại.
+class SARSA(_BaseTabularTD):
+    # Cập nhật bảng Q từ bộ ngũ (s, a, r, s', a', done).
     def update(self, state, action, reward, next_state, next_action, done):
-        # Hướng dẫn:
-        # 1. Tính td_target = reward + (0.0 if done else self.gamma * self.Q_[next_state, next_action]).
-        # 2. Cập nhật self.Q_[state, action] += self.alpha * (td_target - self.Q_[state, action]).
-        raise NotImplementedError("Hãy tự cài đặt hàm update tại đây")
+        target = reward if done else reward + self.gamma * float(self.Q_[next_state, next_action])
+        self.Q_[state, action] += self.alpha * (target - self.Q_[state, action])
+        return self.Q_[state, action]
 
 
 if __name__ == "__main__":
-    print(TabularQLearning(10, 4), SARSA(10, 4))
+    ql = TabularQLearning(4, 2, random_state=0)
+    sr = SARSA(4, 2, random_state=0)
+    for _ in range(50):
+        ql.update(0, 1, 0.0, 1, False)
+        ql.update(1, 1, 1.0, 2, True)
+        sr.update(0, 1, 0.0, 1, 1, False)
+        sr.update(1, 1, 1.0, 2, 0, True)
+    print("Q-Learning Q[0,1]:", round(float(ql.Q_[0, 1]), 3), "SARSA Q[0,1]:", round(float(sr.Q_[0, 1]), 3))

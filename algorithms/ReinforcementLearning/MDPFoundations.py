@@ -1,53 +1,54 @@
 import numpy as np
 
 
-# Mô hình Quá trình Quyết định Markov hữu hạn (Finite MDP) định nghĩa bộ 5 (S, A, P, R, gamma).
+# Mô hình Quá trình Quyết định Markov hữu hạn (Finite MDP) biểu diễn bộ 5 (S, A, P, R, gamma).
 class MarkovDecisionProcess:
-    # Khởi tạo số trạng thái, số hành động, tensor chuyển trạng thái P[s, a, s'], phần thưởng R[s, a, s'] và gamma.
-    def __init__(self, n_states, n_actions, P, R, gamma=0.99):
+    # Khởi tạo số trạng thái, số hành động, tensor chuyển P[s, a, s'], phần thưởng R[s, a, s'] và gamma.
+    def __init__(self, n_states, n_actions, P, R, gamma=0.95):
         self.n_states = n_states
         self.n_actions = n_actions
         self.P = np.asarray(P, dtype=float)
         self.R = np.asarray(R, dtype=float)
         self.gamma = gamma
 
-    # Tính phần thưởng kỳ vọng tức thời R(s, a) = sum_{s'} P(s' | s, a) R(s, a, s').
+    # Tính ma trận phần thưởng kỳ vọng tức thời R(s, a).
     def expected_reward(self):
-        # Hướng dẫn:
-        # 1. Trả về np.sum(self.P * self.R, axis=2) có kích thước (n_states, n_actions).
-        raise NotImplementedError("Hãy tự cài đặt hàm expected_reward tại đây")
+        return np.sum(self.P * self.R, axis=2)
 
-    # Tính toán tử Bellman kỳ vọng (T^pi V)(s) cho một chính sách pi có kích thước (n_states, n_actions).
+    # Tính một bước toán tử kỳ vọng Bellman (T^pi V)(s) cho chính sách pi (S, A).
     def bellman_expectation_backup(self, V, policy):
-        # Hướng dẫn:
-        # 1. Tính Q(s, a) = R(s, a) + gamma * sum_{s'} P(s'|s, a) V(s').
-        # 2. Trả về V_next(s) = sum_a policy(s, a) * Q(s, a).
-        raise NotImplementedError("Hãy tự cài đặt hàm bellman_expectation_backup tại đây")
+        q = self.expected_reward() + self.gamma * np.tensordot(self.P, V, axes=([2], [0]))
+        return np.sum(policy * q, axis=1)
 
 
-# Bộ đánh giá chính sách giải phương trình kỳ vọng Bellman theo cả dạng giải tích (I - gamma P^pi) V = R^pi và lặp.
+# Bộ đánh giá chính sách giải phương trình kỳ vọng Bellman theo cả dạng giải tích và lặp điểm bất động.
 class PolicyEvaluator:
     # Khởi tạo đối tượng MDP tham chiếu.
     def __init__(self, mdp):
         self.mdp = mdp
 
-    # Giải trực tiếp hệ phương trình tuyến tính (I - gamma * P^pi) V^pi = R^pi bằng np.linalg.solve.
+    # Giải trực tiếp hệ tuyến tính (I - gamma * P^pi) V = R^pi.
     def evaluate_exact(self, policy):
-        # Hướng dẫn:
-        # 1. Lập ma trận chuyển P_pi[s, s'] = sum_a policy[s, a] * P[s, a, s'] và vector phần thưởng R_pi[s].
-        # 2. Giải hệ (np.eye(S) - gamma * P_pi) @ V = R_pi bằng np.linalg.solve và trả về V.
-        raise NotImplementedError("Hãy tự cài đặt hàm evaluate_exact tại đây")
+        policy = np.asarray(policy, dtype=float)
+        P_pi = np.einsum("sa,sat->st", policy, self.mdp.P)
+        R_pi = np.sum(policy * self.mdp.expected_reward(), axis=1)
+        return np.linalg.solve(np.eye(self.mdp.n_states) - self.mdp.gamma * P_pi, R_pi)
 
-    # Đánh giá chính sách bằng lặp điểm bất động Banach V_{k+1} = T^pi V_k tới khi ||V_{k+1} - V_k||_inf < tol.
-    def evaluate_iterative(self, policy, tol=1e-8, max_iters=10000):
-        # Hướng dẫn:
-        # 1. Khởi tạo V = zeros(n_states) và lặp mdp.bellman_expectation_backup(V, policy).
-        # 2. Dừng khi max|V_new - V| < tol và trả về V.
-        raise NotImplementedError("Hãy tự cài đặt hàm evaluate_iterative tại đây")
+    # Đánh giá chính sách bằng lặp Banach V_{k+1} = T^pi V_k tới ngưỡng tol.
+    def evaluate_iterative(self, policy, tol=1e-8, max_iters=5000):
+        V = np.zeros(self.mdp.n_states, dtype=float)
+        for _ in range(max_iters):
+            V_new = self.mdp.bellman_expectation_backup(V, policy)
+            if float(np.max(np.abs(V_new - V))) < tol:
+                return V_new
+            V = V_new
+        return V
 
 
 if __name__ == "__main__":
-    P = np.zeros((2, 2, 2))
-    R = np.zeros((2, 2, 2))
-    mdp = MarkovDecisionProcess(2, 2, P, R)
-    print(mdp, PolicyEvaluator(mdp))
+    P = np.array([[[0.2, 0.8], [0.7, 0.3]], [[0.6, 0.4], [0.1, 0.9]]])
+    R = np.array([[[0.0, 1.0], [0.5, 0.0]], [[0.0, 2.0], [1.0, 3.0]]])
+    mdp = MarkovDecisionProcess(2, 2, P, R, gamma=0.9)
+    pi = np.array([[0.5, 0.5], [0.5, 0.5]])
+    ev = PolicyEvaluator(mdp)
+    print("Exact:", np.round(ev.evaluate_exact(pi), 4), "Iter:", np.round(ev.evaluate_iterative(pi), 4))

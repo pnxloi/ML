@@ -1,10 +1,11 @@
 import numpy as np
+from algorithms.base import BaseEstimator, PredictorMixin
 
 
-# Bộ ước lượng Hiệp phương sai Bền vững MCD (Minimum Covariance Determinant) dùng thuật toán FAST-MCD và C-steps.
-class MinimumCovarianceDeterminant:
-    # Khởi tạo tỷ lệ mẫu sạch support_fraction h/N (mặc định (N + d + 1)/(2N)), số tập khởi tạo và số C-steps.
-    def __init__(self, support_fraction=None, n_trials=50, max_c_steps=20, reg_covar=1e-6, random_state=None):
+# Bộ ước lượng Hiệp phương sai Bền vững FAST-MCD giảm đơn điệu định thức det(Sigma) qua các bước C-step.
+class MinimumCovarianceDeterminant(BaseEstimator):
+    # Khởi tạo tỷ lệ mẫu sạch support_fraction, số lần thử khởi tạo, số C-step và tham số điều chuẩn.
+    def __init__(self, support_fraction=None, n_trials=30, max_c_steps=15, reg_covar=1e-6, random_state=None):
         self.support_fraction = support_fraction
         self.n_trials = n_trials
         self.max_c_steps = max_c_steps
@@ -14,53 +15,75 @@ class MinimumCovarianceDeterminant:
         self.covariance_ = None
         self.precision_ = None
 
-    # Thực hiện một bước tập trung C-step: giữ h điểm có khoảng cách Mahalanobis nhỏ nhất để giảm đơn điệu det(Sigma).
+    # Thực hiện một bước tập trung C-step giữ h điểm có khoảng cách Mahalanobis nhỏ nhất.
     def _c_step(self, X, mu, cov, h):
-        # Hướng dẫn:
-        # 1. Tính bình phương khoảng cách Mahalanobis d_M^2(x_i) = (x_i - mu)^T (cov + reg*I)^{-1} (x_i - mu).
-        # 2. Chọn h chỉ số có d_M^2 nhỏ nhất bằng np.argpartition.
-        # 3. Tính lại (mu_new, cov_new) trên tập con h điểm và log|cov_new| bằng np.linalg.slogdet.
-        raise NotImplementedError("Hãy tự cài đặt hàm _c_step tại đây")
+        d = X.shape[1]
+        cov_reg = cov + self.reg_covar * np.eye(d)
+        prec = np.linalg.inv(cov_reg)
+        diff = X - mu
+        d2 = np.sum((diff @ prec) * diff, axis=1)
+        h_idx = np.argpartition(d2, h - 1)[:h]
+        sub = X[h_idx]
+        mu_new = np.mean(sub, axis=0)
+        cov_new = np.cov(sub, rowvar=False) if d > 1 else np.array([[np.var(sub)]])
+        _, logdet = np.linalg.slogdet(cov_new + self.reg_covar * np.eye(d))
+        return mu_new, cov_new, float(logdet)
 
-    # Chạy FAST-MCD qua nhiều tập khởi tạo kích thước (d + 1) để tìm tập con h điểm có det(Sigma) nhỏ nhất.
-    def fit(self, X):
-        # Hướng dẫn:
-        # 1. Xác định h = ceil((N + d + 1) / 2) nếu support_fraction is None, ngược lại int(support_fraction * N).
-        # 2. Với mỗi lần thử trong self.n_trials: rút ngẫu nhiên d + 1 điểm, lặp _c_step tới khi det(Sigma) không giảm nữa.
-        # 3. Giữ cặp (location_, covariance_) đạt log|Sigma| nhỏ nhất và hiệu chỉnh hệ số nhất quán (consistency factor)
-        #    theo phân phối chi-bình phương; tính ma trận chính xác self.precision_ = inv(covariance_).
-        raise NotImplementedError("Hãy tự cài đặt hàm fit tại đây")
+    # Tìm tập con h điểm sạch có định thức hiệp phương sai nhỏ nhất qua nhiều khởi tạo ngẫu nhiên.
+    def fit(self, X, y=None):
+        X = np.asarray(X, dtype=float)
+        n, d = X.shape
+        rng = np.random.default_rng(self.random_state)
+        h = int(np.ceil((n + d + 1) / 2)) if self.support_fraction is None else max(d + 1, int(self.support_fraction * n))
+        best_logdet = np.inf
+        best_mu, best_cov = None, None
+
+        for _ in range(self.n_trials):
+            init_sub = X[rng.choice(n, size=min(d + 1, n), replace=False)]
+            mu = np.mean(init_sub, axis=0)
+            cov = np.cov(init_sub, rowvar=False) if d > 1 else np.array([[np.var(init_sub)]])
+            prev_ld = np.inf
+            for _ in range(self.max_c_steps):
+                mu, cov, ld = self._c_step(X, mu, cov, h)
+                if abs(prev_ld - ld) < 1e-6:
+                    break
+                prev_ld = ld
+            if prev_ld < best_logdet:
+                best_logdet, best_mu, best_cov = prev_ld, mu, cov
+
+        self.location_ = best_mu
+        self.covariance_ = best_cov + self.reg_covar * np.eye(d)
+        self.precision_ = np.linalg.inv(self.covariance_)
+        return self
 
 
-# Mô hình Elliptic Envelope dùng ước lượng MCD dựng siêu elip bao vùng bình thường theo ngưỡng chi-bình phương.
-class EllipticEnvelope:
-    # Khởi tạo tỷ lệ ngoại lai contamination và các tham số truyền xuống MinimumCovarianceDeterminant.
+# Mô hình Elliptic Envelope dùng ước lượng MCD để bao vùng dữ liệu bình thường bằng siêu elip Mahalanobis.
+class EllipticEnvelope(BaseEstimator, PredictorMixin):
+    # Khởi tạo tỷ lệ ngoại lai contamination và bộ ước lượng MCD bên trong.
     def __init__(self, contamination=0.1, support_fraction=None, random_state=None):
         self.contamination = contamination
         self.mcd = MinimumCovarianceDeterminant(support_fraction=support_fraction, random_state=random_state)
         self.threshold_ = None
 
-    # Khớp MCD tìm tâm và hiệp phương sai bền vững, sau đó xác định ngưỡng bình phương khoảng cách Mahalanobis.
-    def fit(self, X):
-        # Hướng dẫn:
-        # 1. Gọi self.mcd.fit(X).
-        # 2. Tính bình phương khoảng cách Mahalanobis cho X bằng self.mahalanobis(X).
-        # 3. Đặt self.threshold_ = np.quantile(dist_sq, 1.0 - self.contamination).
-        raise NotImplementedError("Hãy tự cài đặt hàm fit tại đây")
+    # Khớp MCD và đặt ngưỡng bình phương khoảng cách Mahalanobis theo phân vị (1 - contamination).
+    def fit(self, X, y=None):
+        X = np.asarray(X, dtype=float)
+        self.mcd.fit(X)
+        self.threshold_ = float(np.quantile(self.mahalanobis(X), 1.0 - self.contamination))
+        return self
 
-    # Tính bình phương khoảng cách Mahalanobis bền vững (x - mu_MCD)^T Sigma_MCD^{-1} (x - mu_MCD).
+    # Tính bình phương khoảng cách Mahalanobis bền vững cho tập mẫu X.
     def mahalanobis(self, X):
-        # Hướng dẫn:
-        # 1. diff = X - self.mcd.location_.
-        # 2. Trả về np.sum((diff @ self.mcd.precision_) * diff, axis=1).
-        raise NotImplementedError("Hãy tự cài đặt hàm mahalanobis tại đây")
+        diff = np.asarray(X, dtype=float) - self.mcd.location_
+        return np.sum((diff @ self.mcd.precision_) * diff, axis=1)
 
-    # Dự đoán ngoại lai (-1) nếu vượt ngưỡng siêu elip, ngược lại inlier (+1).
+    # Trả về -1 nếu vượt ngưỡng siêu elip (ngoại lai), ngược lại +1.
     def predict(self, X):
-        # Hướng dẫn:
-        # 1. Trả về np.where(self.mahalanobis(X) > self.threshold_, -1, 1).
-        raise NotImplementedError("Hãy tự cài đặt hàm predict tại đây")
+        return np.where(self.mahalanobis(X) > self.threshold_, -1, 1)
 
 
 if __name__ == "__main__":
-    print(MinimumCovarianceDeterminant(), EllipticEnvelope())
+    rng = np.random.default_rng(0)
+    X = np.vstack([rng.normal(0, 0.5, (50, 2)), [[8.0, 8.0], [-7.0, 9.0]]])
+    env = EllipticEnvelope(contamination=0.05, random_state=0).fit(X)
+    print("EllipticEnvelope outlier preds:", env.predict(X[-2:]))

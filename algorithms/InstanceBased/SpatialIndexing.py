@@ -1,58 +1,126 @@
+import heapq
 import numpy as np
 
 
-# Cấu trúc cây KD-Tree phân hoạch không gian theo siêu phẳng vuông góc trục tọa độ để truy vấn k-NN.
+# Cấu trúc cây KD-Tree phân hoạch không gian theo siêu phẳng vuông góc trục để truy vấn k-NN.
 class KDTree:
-    # Khởi tạo kích thước lá leaf_size và gốc cây.
+    # Khởi tạo kích thước tối đa của nút lá.
     def __init__(self, leaf_size=16):
         self.leaf_size = leaf_size
-        self.root_ = None
         self.X_ = None
+        self.root_ = None
 
-    # Xây dựng đệ quy cây KD-Tree bằng cách chia đôi tại trung vị theo trục xoay vòng (hoặc phương sai lớn nhất).
+    # Xây dựng cây KD-Tree đệ quy từ ma trận điểm X.
     def build(self, X):
-        # Hướng dẫn:
-        # 1. Lưu self.X_ = X; tạo hàm đệ quy _build_node(indices, depth).
-        # 2. Nếu len(indices) <= self.leaf_size: trả về nút lá chứa indices.
-        # 3. Chọn trục axis = depth % d (hoặc trục có spread lớn nhất), tìm điểm trung vị bằng np.argpartition.
-        # 4. Chia thành nhánh trái/phải và lưu (axis, split_val, left, right) vào nút nội bộ.
-        raise NotImplementedError("Hãy tự cài đặt hàm build tại đây")
+        self.X_ = np.asarray(X, dtype=float)
+        self.root_ = self._build_node(np.arange(self.X_.shape[0]), 0)
+        return self
 
-    # Truy vấn k láng giềng gần nhất cho một điểm x bằng duyệt nhánh ưu tiên và tỉa nhánh siêu phẳng.
+    # Phân tách đệ quy tập chỉ số indices tại trung vị theo trục xoay vòng.
+    def _build_node(self, indices, depth):
+        if indices.size <= self.leaf_size:
+            return {"leaf": True, "indices": indices}
+        axis = depth % self.X_.shape[1]
+        order = indices[np.argsort(self.X_[indices, axis])]
+        mid = order.size // 2
+        return {
+            "leaf": False,
+            "axis": axis,
+            "split": float(self.X_[order[mid], axis]),
+            "left": self._build_node(order[:mid], depth + 1),
+            "right": self._build_node(order[mid:], depth + 1),
+        }
+
+    # Truy vấn k láng giềng gần nhất cho một điểm x bằng duyệt nhánh ưu tiên và tỉa nhánh.
     def query(self, x, k=1):
-        # Hướng dẫn:
-        # 1. Duy trì hàng đợi ưu tiên (max-heap kích thước k) lưu (khoảng_cách_lớn_nhất, chỉ_số).
-        # 2. Đi xuống nhánh gần x trước dựa trên x[axis] <= split_val.
-        # 3. Khi quay lui: chỉ duyệt nhánh còn lại nếu |x[axis] - split_val| < bán_kính_hiện_tại (hoặc heap chưa đủ k).
-        # 4. Trả về danh sách (distances, indices) đã sắp tăng dần.
-        raise NotImplementedError("Hãy tự cài đặt hàm query tại đây")
+        x = np.asarray(x, dtype=float)
+        heap = []
+
+        def search(node):
+            if node["leaf"]:
+                pts = self.X_[node["indices"]]
+                dists = np.linalg.norm(pts - x, axis=1)
+                for idx, d in zip(node["indices"], dists):
+                    if len(heap) < k:
+                        heapq.heappush(heap, (-float(d), int(idx)))
+                    elif d < -heap[0][0]:
+                        heapq.heapreplace(heap, (-float(d), int(idx)))
+                return
+            diff = x[node["axis"]] - node["split"]
+            first, second = (node["left"], node["right"]) if diff <= 0 else (node["right"], node["left"])
+            search(first)
+            if len(heap) < k or abs(diff) < -heap[0][0]:
+                search(second)
+
+        search(self.root_)
+        result = sorted([(-d, idx) for d, idx in heap])
+        return np.array([d for d, _ in result]), np.array([idx for _, idx in result], dtype=int)
 
 
-# Cấu trúc cây Ball Tree phân hoạch không gian bằng các siêu cầu lồng nhau, hiệu quả hơn KD-Tree ở chiều trung bình.
+# Cấu trúc cây Ball Tree phân hoạch không gian bằng các siêu cầu lồng nhau và tỉa nhánh theo bất đẳng thức tam giác.
 class BallTree:
-    # Khởi tạo kích thước lá leaf_size và gốc cây.
+    # Khởi tạo kích thước tối đa của nút lá.
     def __init__(self, leaf_size=16):
         self.leaf_size = leaf_size
-        self.root_ = None
         self.X_ = None
+        self.root_ = None
 
-    # Xây dựng đệ quy cây Ball Tree bằng cách tính tâm, bán kính và tách theo trục trải rộng lớn nhất.
+    # Xây dựng cây Ball Tree đệ quy từ ma trận điểm X.
     def build(self, X):
-        # Hướng dẫn:
-        # 1. Với tập con điểm hiện tại, tính tâm center = mean(X_sub, axis=0) và radius = max(||x - center||_2).
-        # 2. Nếu số điểm <= self.leaf_size: tạo nút lá.
-        # 3. Chọn chiều có biên độ (max - min) lớn nhất, tách tại trung vị thành 2 siêu cầu con đệ quy.
-        raise NotImplementedError("Hãy tự cài đặt hàm build tại đây")
+        self.X_ = np.asarray(X, dtype=float)
+        self.root_ = self._build_node(np.arange(self.X_.shape[0]))
+        return self
 
-    # Truy vấn k-NN dùng bất đẳng thức tam giác: tỉa nhánh nếu dist(x, center) - radius >= best_k_dist.
+    # Tạo nút siêu cầu chứa tập điểm indices và chia đôi theo trục có biên độ lớn nhất.
+    def _build_node(self, indices):
+        pts = self.X_[indices]
+        center = np.mean(pts, axis=0)
+        radius = float(np.max(np.linalg.norm(pts - center, axis=1)))
+        if indices.size <= self.leaf_size:
+            return {"leaf": True, "center": center, "radius": radius, "indices": indices}
+        axis = int(np.argmax(np.ptp(pts, axis=0)))
+        order = indices[np.argsort(pts[:, axis])]
+        mid = order.size // 2
+        return {
+            "leaf": False,
+            "center": center,
+            "radius": radius,
+            "left": self._build_node(order[:mid]),
+            "right": self._build_node(order[mid:]),
+        }
+
+    # Truy vấn k láng giềng gần nhất sử dụng cận dưới khoảng cách bất đẳng thức tam giác.
     def query(self, x, k=1):
-        # Hướng dẫn:
-        # 1. Duy trì max-heap kích thước k lưu k điểm gần nhất tìm được.
-        # 2. Tính khoảng cách cận dưới tới siêu cầu: lower_bound = max(0, ||x - node.center|| - node.radius).
-        # 3. Bỏ qua toàn bộ cây con nếu lower_bound >= bán_kính_heap; ngược lại ưu tiên duyệt nhánh có tâm gần hơn trước.
-        # 4. Trả về (distances, indices).
-        raise NotImplementedError("Hãy tự cài đặt hàm query tại đây")
+        x = np.asarray(x, dtype=float)
+        heap = []
+
+        def search(node):
+            lower_bound = max(0.0, float(np.linalg.norm(x - node["center"])) - node["radius"])
+            if len(heap) == k and lower_bound >= -heap[0][0]:
+                return
+            if node["leaf"]:
+                dists = np.linalg.norm(self.X_[node["indices"]] - x, axis=1)
+                for idx, d in zip(node["indices"], dists):
+                    if len(heap) < k:
+                        heapq.heappush(heap, (-float(d), int(idx)))
+                    elif d < -heap[0][0]:
+                        heapq.heapreplace(heap, (-float(d), int(idx)))
+                return
+            d_left = float(np.linalg.norm(x - node["left"]["center"]))
+            d_right = float(np.linalg.norm(x - node["right"]["center"]))
+            first, second = (node["left"], node["right"]) if d_left <= d_right else (node["right"], node["left"])
+            search(first)
+            search(second)
+
+        search(self.root_)
+        result = sorted([(-d, idx) for d, idx in heap])
+        return np.array([d for d, _ in result]), np.array([idx for _, idx in result], dtype=int)
 
 
 if __name__ == "__main__":
-    print(KDTree(), BallTree())
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(100, 3))
+    q = np.array([0.1, -0.2, 0.3])
+    kd = KDTree(leaf_size=8).build(X)
+    bt = BallTree(leaf_size=8).build(X)
+    print("KDTree:", kd.query(q, k=3)[1], "BallTree:", bt.query(q, k=3)[1])

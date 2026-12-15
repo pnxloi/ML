@@ -1,76 +1,121 @@
 import numpy as np
+from algorithms.base import BaseEstimator, PredictorMixin
+from algorithms.DecisionTreeEnsemble.DecisionTrees import CARTDecisionTree
+from algorithms.utils import sigmoid
 
 
-# Mô hình Gradient Boosting hồi quy (Functional Gradient Descent khớp pseudo-residuals theo từng vòng).
-class GradientBoostingRegressor:
-    # Khởi tạo số cây, hệ số co cụm learning_rate, độ sâu tối đa và hàm mất mát ('squared_error'/'huber').
-    def __init__(self, n_estimators=100, learning_rate=0.1, max_depth=3, loss="squared_error", subsample=1.0):
+# Gradient Boosting hồi quy (Functional Gradient Descent) khớp tuần tự các cây CART vào pseudo-residuals.
+class GradientBoostingRegressor(BaseEstimator, PredictorMixin):
+    # Khởi tạo số cây, tốc độ học, độ sâu tối đa, hàm mất mát ('squared_error'/'huber') và tỷ lệ mẫu con.
+    def __init__(self, n_estimators=50, learning_rate=0.1, max_depth=3, loss="squared_error", delta=1.0, subsample=1.0, random_state=None):
         self.n_estimators = n_estimators
         self.learning_rate = learning_rate
         self.max_depth = max_depth
         self.loss = loss
+        self.delta = delta
         self.subsample = subsample
+        self.random_state = random_state
         self.init_pred_ = 0.0
         self.trees_ = []
 
-    # Tính pseudo-residual r_i = -dL(y_i, F_i) / dF_i theo hàm mất mát đã chọn.
-    def _negative_gradient(self, y, F):
-        # Hướng dẫn:
-        # 1. Với 'squared_error': r = y - F.
-        # 2. Với 'huber': r = y - F nếu |y - F| <= delta, ngược lại delta * sign(y - F).
-        raise NotImplementedError("Hãy tự cài đặt hàm _negative_gradient tại đây")
+    # Tính pseudo-residual âm gradient theo hàm mất mát đã chọn.
+    def _neg_gradient(self, y, F):
+        r = y - F
+        if self.loss == "huber":
+            return np.where(np.abs(r) <= self.delta, r, self.delta * np.sign(r))
+        return r
 
-    # Huấn luyện tuần tự các cây hồi quy CART khớp phần dư âm gradient và cộng dồn với shrinkage.
+    # Huấn luyện tuần tự n_estimators cây hồi quy khớp phần dư và cộng dồn với shrinkage.
     def fit(self, X, y):
-        # Hướng dẫn:
-        # 1. Khởi tạo hằng số F_0 = argmin_c sum L(y_i, c) (mean(y) cho MSE) và lưu vào self.init_pred_.
-        # 2. Lặp m = 1..n_estimators:
-        #    a. Tính pseudo-residual r_m = _negative_gradient(y, F).
-        #    b. (Tùy chọn Stochastic GBDT) lấy mẫu con không hoàn lại theo self.subsample.
-        #    c. Huấn luyện cây hồi quy h_m có độ sâu max_depth khớp (X_sub, r_m_sub).
-        #    d. Cập nhật F += self.learning_rate * h_m.predict(X) và lưu h_m.
-        raise NotImplementedError("Hãy tự cài đặt hàm fit tại đây")
+        X = np.asarray(X, dtype=float)
+        y = np.asarray(y, dtype=float).ravel()
+        rng = np.random.default_rng(self.random_state)
+        self.init_pred_ = float(np.mean(y))
+        F = np.full(X.shape[0], self.init_pred_, dtype=float)
+        self.trees_ = []
+        n = X.shape[0]
+        sub_n = max(1, int(round(self.subsample * n)))
 
-    # Dự đoán tổng cộng dồn F_M(x) = F_0 + sum_m lr * h_m(x).
+        for _ in range(self.n_estimators):
+            r = self._neg_gradient(y, F)
+            idx = rng.choice(n, size=sub_n, replace=False) if sub_n < n else np.arange(n)
+            tree = CARTDecisionTree(task="regression", max_depth=self.max_depth).fit(X[idx], r[idx])
+            F += self.learning_rate * tree.predict(X)
+            self.trees_.append(tree)
+        return self
+
+    # Dự đoán đầu ra cộng dồn từ dự đoán khởi tạo và tất cả các cây.
     def predict(self, X):
-        # Hướng dẫn:
-        # 1. Khởi tạo preds = np.full(X.shape[0], self.init_pred_) và cộng dồn self.learning_rate * tree.predict(X).
-        raise NotImplementedError("Hãy tự cài đặt hàm predict tại đây")
+        X = np.asarray(X, dtype=float)
+        F = np.full(X.shape[0], self.init_pred_, dtype=float)
+        for tree in self.trees_:
+            F += self.learning_rate * tree.predict(X)
+        return F
 
 
-# Mô hình Gradient Boosting phân loại nhị phân tối ưu hóa Log-Loss (Binary Cross-Entropy) với cập nhật Newton tại lá.
-class GradientBoostingClassifier:
-    # Khởi tạo số cây, tốc độ học shrinkage và độ sâu tối đa từng cây.
-    def __init__(self, n_estimators=100, learning_rate=0.1, max_depth=3):
+# Gradient Boosting phân loại nhị phân tối ưu hóa Binary Cross-Entropy với bước Newton một bậc tại lá.
+class GradientBoostingClassifier(BaseEstimator, PredictorMixin):
+    # Khởi tạo số cây, tốc độ học và độ sâu tối đa từng cây.
+    def __init__(self, n_estimators=50, learning_rate=0.1, max_depth=3):
         self.n_estimators = n_estimators
         self.learning_rate = learning_rate
         self.max_depth = max_depth
+        self.classes_ = None
         self.init_log_odds_ = 0.0
         self.trees_ = []
 
-    # Huấn luyện cây khớp phần dư xác suất y - p và cập nhật giá trị lá theo bước Newton một bậc.
+    # Cập nhật giá trị các nút lá của cây hồi quy theo bước Newton sum(r) / sum(p*(1-p)).
+    @staticmethod
+    def _update_leaf_newton(node, X, r, p):
+        if node["leaf"]:
+            denom = float(np.sum(p * (1.0 - p))) + 1e-12
+            node["value"] = float(np.sum(r)) / denom
+            return
+        left = X[:, node["feature"]] <= node["threshold"]
+        if np.any(left):
+            GradientBoostingClassifier._update_leaf_newton(node["left"], X[left], r[left], p[left])
+        if np.any(~left):
+            GradientBoostingClassifier._update_leaf_newton(node["right"], X[~left], r[~left], p[~left])
+
+    # Huấn luyện tuần tự các cây khớp pseudo-residual y - p kèm hiệu chỉnh Newton tại lá.
     def fit(self, X, y):
-        # Hướng dẫn:
-        # 1. Khởi tạo log-odds F_0 = log(p_bar / (1 - p_bar)) với p_bar = clip(mean(y), 1e-6, 1 - 1e-6).
-        # 2. Lặp m = 1..n_estimators:
-        #    a. Tính xác suất p = sigmoid(F) và pseudo-residual r = y - p.
-        #    b. Khớp cây hồi quy độ sâu max_depth lên r để chia vùng lá R_jm.
-        #    c. Tính lại giá trị mỗi lá bằng bước Newton: gamma_jm = sum(r_i) / sum(p_i * (1 - p_i) + 1e-12).
-        #    d. Cập nhật F += learning_rate * h_m(X).
-        raise NotImplementedError("Hãy tự cài đặt hàm fit tại đây")
+        X = np.asarray(X, dtype=float)
+        self.classes_, y_idx = np.unique(y, return_inverse=True)
+        y_bin = y_idx.astype(float)
+        p0 = float(np.clip(np.mean(y_bin), 1e-6, 1.0 - 1e-6))
+        self.init_log_odds_ = float(np.log(p0 / (1.0 - p0)))
+        F = np.full(X.shape[0], self.init_log_odds_, dtype=float)
+        self.trees_ = []
 
-    # Trả về xác suất lớp dương sigmoid(F_M(x)).
+        for _ in range(self.n_estimators):
+            p = sigmoid(F)
+            r = y_bin - p
+            tree = CARTDecisionTree(task="regression", max_depth=self.max_depth).fit(X, r)
+            self._update_leaf_newton(tree.tree_, X, r, p)
+            F += self.learning_rate * tree.predict(X)
+            self.trees_.append(tree)
+        return self
+
+    # Dự đoán xác suất lớp dương sigmoid(F_M(x)).
     def predict_proba(self, X):
-        # Hướng dẫn:
-        # 1. Cộng dồn log-odds từ self.init_log_odds_ và các cây, sau đó áp dụng sigmoid ổn định.
-        raise NotImplementedError("Hãy tự cài đặt hàm predict_proba tại đây")
+        X = np.asarray(X, dtype=float)
+        F = np.full(X.shape[0], self.init_log_odds_, dtype=float)
+        for tree in self.trees_:
+            F += self.learning_rate * tree.predict(X)
+        p1 = sigmoid(F)
+        return np.column_stack([1.0 - p1, p1])
 
-    # Dự đoán nhãn nhị phân {0, 1} với ngưỡng 0.5.
+    # Dự đoán nhãn lớp với ngưỡng xác suất 0.5.
     def predict(self, X):
-        # Hướng dẫn:
-        # 1. Trả về (self.predict_proba(X) >= 0.5).astype(int).
-        raise NotImplementedError("Hãy tự cài đặt hàm predict tại đây")
+        return self.classes_[(self.predict_proba(X)[:, 1] >= 0.5).astype(int)]
 
 
 if __name__ == "__main__":
-    print(GradientBoostingRegressor(), GradientBoostingClassifier())
+    rng = np.random.default_rng(0)
+    X = rng.uniform(-2, 2, size=(60, 2))
+    y_reg = np.sin(X[:, 0]) + 0.5 * X[:, 1] ** 2
+    gbr = GradientBoostingRegressor(n_estimators=40, learning_rate=0.1, max_depth=3).fit(X, y_reg)
+    print("GBR MSE:", round(float(np.mean((gbr.predict(X) - y_reg) ** 2)), 4))
+    y_cls = (X[:, 0] ** 2 + X[:, 1] ** 2 > 1.5).astype(int)
+    gbc = GradientBoostingClassifier(n_estimators=30, learning_rate=0.1, max_depth=2).fit(X, y_cls)
+    print("GBC acc:", float(np.mean(gbc.predict(X) == y_cls)))

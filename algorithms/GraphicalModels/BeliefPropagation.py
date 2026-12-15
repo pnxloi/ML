@@ -1,30 +1,32 @@
 import numpy as np
 
 
-# Đồ thị nhân tử hai phía (Factor Graph) kết nối nút biến và nút hàm nhân tử phi_a(x_a).
+# Đồ thị nhân tử hai phía (Factor Graph) kết nối biến rời rạc và hàm nhân tử không âm.
 class FactorGraph:
-    # Khởi tạo tập nút biến (kèm số trạng thái) và tập nút nhân tử (kèm bảng giá trị không âm).
+    # Khởi tạo tập biến, tập nhân tử và ánh xạ kề hai chiều.
     def __init__(self):
         self.variables_ = {}
         self.factors_ = {}
         self.var_to_factors_ = {}
         self.factor_to_vars_ = {}
 
-    # Đăng ký nút biến và số trạng thái rời rạc của biến đó.
-    def add_variable(self, var_name, cardinality):
-        # Hướng dẫn:
-        # 1. Lưu kích thước miền giá trị vào self.variables_[var_name] và khởi tạo danh sách kề rỗng.
-        raise NotImplementedError("Hãy tự cài đặt hàm add_variable tại đây")
+    # Đăng ký biến rời rạc với số trạng thái cardinality.
+    def add_variable(self, name, cardinality):
+        self.variables_[name] = int(cardinality)
+        self.var_to_factors_.setdefault(name, [])
+        return self
 
-    # Đăng ký nút nhân tử kết nối với danh sách biến và mảng tiềm năng potential.
-    def add_factor(self, factor_name, scope_vars, potential):
-        # Hướng dẫn:
-        # 1. Kiểm tra shape của potential khớp với cardinality của các biến trong scope_vars.
-        # 2. Lưu bảng potential và cập nhật hai ánh xạ kề self.factor_to_vars_, self.var_to_factors_.
-        raise NotImplementedError("Hãy tự cài đặt hàm add_factor tại đây")
+    # Đăng ký nhân tử cùng danh sách biến phụ thuộc và bảng giá trị potential.
+    def add_factor(self, name, scope_vars, potential):
+        arr = np.asarray(potential, dtype=float)
+        self.factors_[name] = arr
+        self.factor_to_vars_[name] = list(scope_vars)
+        for v in scope_vars:
+            self.var_to_factors_[v].append(name)
+        return self
 
 
-# Thuật toán truyền thông điệp Sum-Product Belief Propagation (chính xác trên cây, xấp xỉ Loopy BP trên đồ thị có chu trình).
+# Thuật toán truyền thông điệp Sum-Product Belief Propagation (hỗ trợ damping cho Loopy BP).
 class BeliefPropagation:
     # Khởi tạo đồ thị nhân tử, số vòng lặp tối đa, hệ số giảm chấn damping và ngưỡng hội tụ.
     def __init__(self, factor_graph, max_iters=50, damping=0.5, tol=1e-6):
@@ -32,32 +34,59 @@ class BeliefPropagation:
         self.max_iters = max_iters
         self.damping = damping
         self.tol = tol
-        self.msg_v2f_ = {}
-        self.msg_f2v_ = {}
 
-    # Tính thông điệp từ biến i tới nhân tử a: tích mọi thông điệp từ nhân tử láng giềng b != a tới i.
-    def _update_var_to_factor(self, var, factor):
-        # Hướng dẫn:
-        # 1. Nhân từng phần tử tất cả thông điệp self.msg_f2v_[(b, var)] với b != factor.
-        # 2. Chuẩn hóa vector thông điệp tổng bằng 1 (hoặc làm trong log-space tránh underflow).
-        raise NotImplementedError("Hãy tự cài đặt hàm _update_var_to_factor tại đây")
-
-    # Tính thông điệp từ nhân tử a tới biến i: cộng biên trên toàn bộ biến láng giềng j != i.
-    def _update_factor_to_var(self, factor, var):
-        # Hướng dẫn:
-        # 1. Lấy bảng potential phi_a và nhân phát sóng (broadcast) với các thông điệp msg_v2f[(j, factor)] (j != var).
-        # 2. Cộng (sum-product) hoặc lấy max (max-product) trên tất cả các trục khác trục của var, sau đó chuẩn hóa.
-        raise NotImplementedError("Hãy tự cài đặt hàm _update_factor_to_var tại đây")
-
-    # Chạy truyền thông điệp tới khi hội tụ và tính phân phối biên (beliefs) cho mọi biến.
+    # Chạy truyền thông điệp lặp tới khi hội tụ và trả về phân phối biên (beliefs) của từng biến.
     def run(self):
-        # Hướng dẫn:
-        # 1. Khởi tạo tất cả thông điệp dạng phân phối đều (uniform).
-        # 2. Lặp tối đa self.max_iters: cập nhật msg_v2f và msg_f2v kèm damping (1-d)*new + d*old cho Loopy BP.
-        # 3. Khi thay đổi cực đại < self.tol, tính belief b_i(x_i) tỷ lệ với tích mọi msg_f2v[(a, i)] và trả về.
-        raise NotImplementedError("Hãy tự cài đặt hàm run tại đây")
+        msg_v2f = {}
+        msg_f2v = {}
+        for v, card in self.fg.variables_.items():
+            for f in self.fg.var_to_factors_[v]:
+                msg_v2f[(v, f)] = np.ones(card) / card
+                msg_f2v[(f, v)] = np.ones(card) / card
+
+        for _ in range(self.max_iters):
+            max_diff = 0.0
+            for v in self.fg.variables_:
+                for f in self.fg.var_to_factors_[v]:
+                    prod = np.ones(self.fg.variables_[v])
+                    for other_f in self.fg.var_to_factors_[v]:
+                        if other_f != f:
+                            prod *= msg_f2v[(other_f, v)]
+                    prod /= np.sum(prod) + 1e-15
+                    new_m = (1.0 - self.damping) * prod + self.damping * msg_v2f[(v, f)]
+                    max_diff = max(max_diff, float(np.max(np.abs(new_m - msg_v2f[(v, f)]))))
+                    msg_v2f[(v, f)] = new_m
+
+            for f, scope in self.fg.factor_to_vars_.items():
+                pot = self.fg.factors_[f]
+                for target_idx, target_v in enumerate(scope):
+                    tensor = pot.copy()
+                    for idx, other_v in enumerate(scope):
+                        if idx == target_idx:
+                            continue
+                        shape = [1] * len(scope)
+                        shape[idx] = self.fg.variables_[other_v]
+                        tensor = tensor * msg_v2f[(other_v, f)].reshape(shape)
+                    sum_axes = tuple(i for i in range(len(scope)) if i != target_idx)
+                    marg = np.sum(tensor, axis=sum_axes) if sum_axes else tensor
+                    marg /= np.sum(marg) + 1e-15
+                    new_m = (1.0 - self.damping) * marg + self.damping * msg_f2v[(f, target_v)]
+                    max_diff = max(max_diff, float(np.max(np.abs(new_m - msg_f2v[(f, target_v)]))))
+                    msg_f2v[(f, target_v)] = new_m
+            if max_diff < self.tol:
+                break
+
+        beliefs = {}
+        for v, card in self.fg.variables_.items():
+            b = np.ones(card)
+            for f in self.fg.var_to_factors_[v]:
+                b *= msg_f2v[(f, v)]
+            beliefs[v] = b / (np.sum(b) + 1e-15)
+        return beliefs
 
 
 if __name__ == "__main__":
-    fg = FactorGraph()
-    print(fg, BeliefPropagation(fg))
+    fg = FactorGraph().add_variable("A", 2).add_variable("B", 2)
+    fg.add_factor("fA", ["A"], [0.8, 0.2]).add_factor("fAB", ["A", "B"], [[0.9, 0.1], [0.2, 0.8]])
+    beliefs = BeliefPropagation(fg).run()
+    print("BP beliefs:", {k: np.round(v, 4).tolist() for k, v in beliefs.items()})

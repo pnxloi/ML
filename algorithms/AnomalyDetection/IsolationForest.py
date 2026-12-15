@@ -1,68 +1,97 @@
 import numpy as np
+from algorithms.base import BaseEstimator, PredictorMixin
 
 
-# Một cây cô lập nhị phân ngẫu nhiên (iTree) chia không gian bằng đặc trưng và ngưỡng rút đều ngẫu nhiên.
+# Tính kỳ vọng chiều dài đường đi tìm kiếm thất bại của cây BST c(n).
+def _c_factor(n):
+    if n <= 1:
+        return 0.0
+    if n == 2:
+        return 1.0
+    return 2.0 * (np.log(n - 1.0) + 0.5772156649) - 2.0 * (n - 1.0) / n
+
+
+# Cây cô lập nhị phân ngẫu nhiên (iTree) chia không gian bằng đặc trưng và ngưỡng rút đều ngẫu nhiên.
 class IsolationTree:
-    # Khởi tạo giới hạn chiều cao cây height_limit = ceil(log2(psi)).
+    # Khởi tạo giới hạn chiều cao cây.
     def __init__(self, height_limit):
         self.height_limit = height_limit
         self.root_ = None
 
-    # Xây dựng đệ quy cây cô lập cho tới khi nút còn <= 1 điểm, tất cả điểm trùng nhau hoặc đạt height_limit.
+    # Xây dựng cây cô lập đệ quy từ mẫu con X.
+    def _build(self, X, depth, rng):
+        n, d = X.shape
+        if n <= 1 or depth >= self.height_limit:
+            return {"leaf": True, "size": n}
+        mins, maxs = np.min(X, axis=0), np.max(X, axis=0)
+        valid_cols = np.where(maxs > mins)[0]
+        if valid_cols.size == 0:
+            return {"leaf": True, "size": n}
+        q = int(rng.choice(valid_cols))
+        p = float(rng.uniform(mins[q], maxs[q]))
+        left = X[:, q] < p
+        return {
+            "leaf": False,
+            "feature": q,
+            "split": p,
+            "left": self._build(X[left], depth + 1, rng),
+            "right": self._build(X[~left], depth + 1, rng),
+        }
+
+    # Khớp cây cô lập trên mẫu con X.
     def fit(self, X, rng):
-        # Hướng dẫn:
-        # 1. Nếu len(X) <= 1 hoặc depth >= height_limit hoặc min == max trên mọi cột: trả về nút lá lưu size = len(X).
-        # 2. Chọn ngẫu nhiên 1 cột q và 1 ngưỡng p ~ Uniform(min(X[:, q]), max(X[:, q])).
-        # 3. Tách X trái (X[:, q] < p) và phải (X[:, q] >= p), đệ quy xây hai cây con.
-        raise NotImplementedError("Hãy tự cài đặt hàm fit tại đây")
+        self.root_ = self._build(np.asarray(X, dtype=float), 0, rng)
+        return self
 
-    # Tính chiều dài đường đi h(x) từ gốc tới lá cộng phần bù ước lượng c(size) nếu dừng sớm.
+    # Tính chiều dài đường đi cô lập h(x) cho một mẫu x.
     def path_length(self, x):
-        # Hướng dẫn:
-        # 1. Duyệt cây từ gốc tới lá đếm số cạnh e; cộng c(node.size) nếu node.size > 1.
-        raise NotImplementedError("Hãy tự cài đặt hàm path_length tại đây")
+        node = self.root_
+        depth = 0
+        while not node["leaf"]:
+            node = node["left"] if x[node["feature"]] < node["split"] else node["right"]
+            depth += 1
+        return depth + _c_factor(node["size"])
 
 
-# Thuật toán Isolation Forest phát hiện bất thường dựa trên độ dài đường đi cô lập trung bình E[h(x)].
-class IsolationForest:
-    # Khởi tạo số cây n_estimators, kích thước mẫu con max_samples (psi=256) và tỷ lệ bất thường contamination.
-    def __init__(self, n_estimators=100, max_samples=256, contamination=0.1, random_state=None):
+# Thuật toán Isolation Forest phát hiện bất thường dựa trên độ dài đường đi cô lập trung bình.
+class IsolationForest(BaseEstimator, PredictorMixin):
+    # Khởi tạo số cây, kích thước mẫu con max_samples, tỷ lệ bất thường contamination và seed.
+    def __init__(self, n_estimators=50, max_samples=256, contamination=0.1, random_state=None):
         self.n_estimators = n_estimators
         self.max_samples = max_samples
         self.contamination = contamination
         self.random_state = random_state
         self.trees_ = []
+        self.psi_ = None
         self.threshold_ = None
 
-    # Tính kỳ vọng chiều dài tìm kiếm thất bại của cây BST c(n) = 2*H(n-1) - 2*(n-1)/n.
-    @staticmethod
-    def _average_path_length(n):
-        # Hướng dẫn:
-        # 1. Nếu n <= 1 trả về 0.0; n == 2 trả về 1.0.
-        # 2. Ngược lại dùng xấp xỉ Harmonic H(n-1) = ln(n-1) + 0.5772156649 rồi tính 2*H(n-1) - 2*(n-1)/n.
-        raise NotImplementedError("Hãy tự cài đặt hàm _average_path_length tại đây")
-
-    # Huấn luyện rừng cây cô lập trên các mẫu con không hoàn lại kích thước psi và xác định ngưỡng phân vị.
-    def fit(self, X):
-        # Hướng dẫn:
-        # 1. Đặt psi = min(self.max_samples, len(X)) và height_limit = int(np.ceil(np.log2(max(psi, 2)))).
-        # 2. Xây n_estimators cây IsolationTree trên các mẫu con kích thước psi.
-        # 3. Tính anomaly_score trên X và đặt self.threshold_ = np.quantile(scores, 1 - self.contamination).
-        raise NotImplementedError("Hãy tự cài đặt hàm fit tại đây")
+    # Huấn luyện rừng cây cô lập và xác định ngưỡng phân vị anomaly score.
+    def fit(self, X, y=None):
+        X = np.asarray(X, dtype=float)
+        rng = np.random.default_rng(self.random_state)
+        self.psi_ = min(self.max_samples, X.shape[0])
+        h_lim = int(np.ceil(np.log2(max(self.psi_, 2))))
+        self.trees_ = []
+        for _ in range(self.n_estimators):
+            idx = rng.choice(X.shape[0], size=self.psi_, replace=False)
+            self.trees_.append(IsolationTree(h_lim).fit(X[idx], rng))
+        self.threshold_ = float(np.quantile(self.anomaly_score(X), 1.0 - self.contamination))
+        return self
 
     # Tính điểm bất thường chuẩn hóa s(x, psi) = 2^(-E[h(x)] / c(psi)) trong (0, 1].
     def anomaly_score(self, X):
-        # Hướng dẫn:
-        # 1. Tính chiều dài đường đi trung bình E[h(x)] qua tất cả các cây trong self.trees_.
-        # 2. Trả về 2.0 ** (-mean_path_len / self._average_path_length(psi)).
-        raise NotImplementedError("Hãy tự cài đặt hàm anomaly_score tại đây")
+        X = np.asarray(X, dtype=float)
+        c_psi = _c_factor(self.psi_)
+        mean_h = np.mean([[t.path_length(x) for x in X] for t in self.trees_], axis=0)
+        return 2.0 ** (-mean_h / (c_psi + 1e-12))
 
-    # Gán nhãn bất thường (-1) nếu anomaly_score > threshold_, ngược lại bình thường (+1).
+    # Gán nhãn -1 cho bất thường và +1 cho mẫu bình thường.
     def predict(self, X):
-        # Hướng dẫn:
-        # 1. Trả về np.where(self.anomaly_score(X) > self.threshold_, -1, 1).
-        raise NotImplementedError("Hãy tự cài đặt hàm predict tại đây")
+        return np.where(self.anomaly_score(X) > self.threshold_, -1, 1)
 
 
 if __name__ == "__main__":
-    print(IsolationTree(8), IsolationForest())
+    rng = np.random.default_rng(0)
+    X = np.vstack([rng.normal(0, 0.5, (50, 2)), [[6.0, 6.0], [-6.0, 5.0]]])
+    iso = IsolationForest(n_estimators=50, contamination=0.05, random_state=0).fit(X)
+    print("IsolationForest outlier preds:", iso.predict(X[-2:]))

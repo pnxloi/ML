@@ -1,38 +1,47 @@
 import numpy as np
+from algorithms.base import BaseEstimator, ClusterMixin, PredictorMixin
+from algorithms.utils import pairwise_sq_dists
 
 
-# Thuật toán phân cụm tìm cực đại mật độ phi tham số Mean Shift (không cần định trước số cụm K).
-class MeanShift:
-    # Khởi tạo băng thông bandwidth h, ngưỡng hội tụ dịch chuyển tol và số vòng lặp tối đa.
-    def __init__(self, bandwidth=1.0, max_iters=300, tol=1e-4):
+# Thuật toán phân cụm Mean Shift leo đồi tìm các cực đại mật độ cục bộ không cần định trước số cụm K.
+class MeanShift(BaseEstimator, ClusterMixin, PredictorMixin):
+    # Khởi tạo băng thông Gaussian bandwidth, số vòng lặp tối đa và ngưỡng dừng dịch chuyển.
+    def __init__(self, bandwidth=1.0, max_iters=200, tol=1e-4):
         self.bandwidth = bandwidth
         self.max_iters = max_iters
         self.tol = tol
         self.cluster_centers_ = None
         self.labels_ = None
 
-    # Tính một bước dịch chuyển điểm m(x) tới trung bình trọng số hạt nhân Gaussian trong lân cận.
-    def _shift_point(self, x, X):
-        # Hướng dẫn:
-        # 1. Tính khoảng cách bình phương dist_sq = sum((X - x)^2, axis=1).
-        # 2. Tính trọng số Gaussian w = exp(-0.5 * dist_sq / (self.bandwidth ** 2)).
-        # 3. Trả về (w @ X) / (np.sum(w) + 1e-12).
-        raise NotImplementedError("Hãy tự cài đặt hàm _shift_point tại đây")
+    # Dịch chuyển từng điểm tới cực đại mật độ rồi hợp nhất các mode gần nhau thành tâm cụm.
+    def fit(self, X, y=None):
+        X = np.asarray(X, dtype=float)
+        shifted = X.copy()
+        inv_2h2 = 0.5 / (self.bandwidth ** 2)
+        for _ in range(self.max_iters):
+            d2 = pairwise_sq_dists(shifted, X)
+            W = np.exp(-d2 * inv_2h2)
+            new_shifted = (W @ X) / (np.sum(W, axis=1, keepdims=True) + 1e-12)
+            if np.max(np.linalg.norm(new_shifted - shifted, axis=1)) < self.tol:
+                shifted = new_shifted
+                break
+            shifted = new_shifted
 
-    # Đẩy mọi điểm hạt giống leo đồi tới các cực đại địa phương (modes), gộp các mode gần nhau và gán cụm.
-    def fit(self, X):
-        # Hướng dẫn:
-        # 1. Khởi tạo tập điểm hạt giống (toàn bộ X) và lặp _shift_point cho tới khi ||x_new - x||_2 < self.tol.
-        # 2. Hợp nhất các điểm hội tụ nằm cách nhau nhỏ hơn self.bandwidth (hoặc bandwidth / 2) thành self.cluster_centers_.
-        # 3. Gán mỗi mẫu ban đầu về tâm mode gần nhất để lưu self.labels_.
-        raise NotImplementedError("Hãy tự cài đặt hàm fit tại đây")
+        centers = []
+        for pt in shifted:
+            if not centers or min(np.linalg.norm(pt - c) for c in centers) > self.bandwidth * 0.5:
+                centers.append(pt)
+        self.cluster_centers_ = np.array(centers, dtype=float)
+        self.labels_ = np.argmin(pairwise_sq_dists(X, self.cluster_centers_), axis=1)
+        return self
 
-    # Gán nhãn cụm cho dữ liệu mới theo tâm cực đại mật độ gần nhất.
+    # Gán nhãn cụm cho dữ liệu mới theo tâm cực đại gần nhất.
     def predict(self, X):
-        # Hướng dẫn:
-        # 1. Tính khoảng cách từ X tới self.cluster_centers_ và trả về argmin.
-        raise NotImplementedError("Hãy tự cài đặt hàm predict tại đây")
+        return np.argmin(pairwise_sq_dists(np.asarray(X, dtype=float), self.cluster_centers_), axis=1)
 
 
 if __name__ == "__main__":
-    print(MeanShift())
+    rng = np.random.default_rng(0)
+    X = np.vstack([rng.normal(-2.5, 0.4, (20, 2)), rng.normal(2.5, 0.4, (20, 2))])
+    ms = MeanShift(bandwidth=1.2).fit(X)
+    print("MeanShift centers:", ms.cluster_centers_.shape[0])

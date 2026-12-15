@@ -1,42 +1,79 @@
 import numpy as np
+from algorithms.Deeplearning.FeedforwardAndBackprop import ActivationLayer, DenseLayer
+from algorithms.utils import sigmoid
 
 
-# Mạng Sinh Đối nghịch (GAN) gồm Generator G(z) và Discriminator D(x) huấn luyện luân phiên theo trò chơi Minimax.
+# Mạng Sinh Đối nghịch (GAN) gồm Generator và Discriminator huấn luyện luân phiên theo Non-Saturating Loss.
 class GenerativeAdversarialNetwork:
-    # Khởi tạo chiều nhiễu ẩn latent_dim, chiều dữ liệu data_dim, tốc độ học và số bước cập nhật D mỗi bước G.
-    def __init__(self, latent_dim=16, data_dim=2, hidden_dim=32, lr=0.001, d_steps=1, random_state=None):
+    # Khởi tạo chiều nhiễu latent_dim, chiều dữ liệu data_dim, chiều ẩn, tốc độ học và seed.
+    def __init__(self, latent_dim=4, data_dim=2, hidden_dim=16, lr=0.01, d_steps=1, random_state=None):
         self.latent_dim = latent_dim
         self.data_dim = data_dim
-        self.hidden_dim = hidden_dim
         self.lr = lr
         self.d_steps = d_steps
-        self.random_state = random_state
-        self.G_params_ = {}
-        self.D_params_ = {}
+        self.rng = np.random.default_rng(random_state)
+        self.G = [
+            DenseLayer(latent_dim, hidden_dim, random_state=random_state),
+            ActivationLayer("leaky_relu", alpha=0.2),
+            DenseLayer(hidden_dim, data_dim, random_state=None if random_state is None else random_state + 1),
+        ]
+        self.D = [
+            DenseLayer(data_dim, hidden_dim, random_state=None if random_state is None else random_state + 2),
+            ActivationLayer("leaky_relu", alpha=0.2),
+            DenseLayer(hidden_dim, 1, random_state=None if random_state is None else random_state + 3),
+        ]
 
-    # Lan truyền xuôi Generator ánh xạ nhiễu chuẩn z ~ N(0, I) thành mẫu giả x_fake.
+    # Lan truyền xuôi qua chuỗi tầng bất kỳ.
+    @staticmethod
+    def _forward_seq(layers, x):
+        for layer in layers:
+            x = layer.forward(x)
+        return x
+
+    # Lan truyền ngược qua chuỗi tầng và tùy chọn cập nhật tham số.
+    def _backward_seq(self, layers, grad, update=True):
+        for layer in reversed(layers):
+            grad = layer.backward(grad)
+        if update:
+            for layer in layers:
+                for p, g in layer.params_and_grads():
+                    p -= self.lr * g
+        return grad
+
+    # Sinh mẫu giả từ vector nhiễu chuẩn z.
     def generate(self, z):
-        # Hướng dẫn:
-        # 1. Đưa z qua mạng MLP của Generator (ví dụ LeakyReLU ở tầng ẩn) và trả về x_fake.
-        raise NotImplementedError("Hãy tự cài đặt hàm generate tại đây")
+        return self._forward_seq(self.G, np.asarray(z, dtype=float))
 
-    # Lan truyền xuôi Discriminator ước lượng xác suất D(x) in (0, 1) rằng x đến từ phân phối dữ liệu thật.
+    # Ước lượng xác suất mẫu x thuộc phân phối dữ liệu thật.
     def discriminate(self, x):
-        # Hướng dẫn:
-        # 1. Đưa x qua mạng MLP của Discriminator kết thúc bằng Sigmoid trả về xác suất thật.
-        raise NotImplementedError("Hãy tự cài đặt hàm discriminate tại đây")
+        return sigmoid(self._forward_seq(self.D, np.asarray(x, dtype=float)))
 
-    # Huấn luyện luân phiên: cực đại hóa mục tiêu của D rồi tối ưu G theo Non-Saturating Loss -log D(G(z)).
-    def fit(self, X_real, epochs=200, batch_size=32):
-        # Hướng dẫn:
-        # 1. Khởi tạo trọng số cho Generator và Discriminator.
-        # 2. Mỗi vòng lặp:
-        #    a. Lặp self.d_steps lần: lấy batch thật x_real và sinh z -> x_fake;
-        #       tính BCE loss cho D (nhãn 1 cho thật, 0 cho giả), lan truyền ngược và CHỈ cập nhật D_params_.
-        #    b. Giữ cố định D: rút z mới, tính non-saturating loss L_G = -mean(log(D(G(z)) + 1e-8)),
-        #       lan truyền gradient qua D về G và CHỈ cập nhật G_params_.
-        raise NotImplementedError("Hãy tự cài đặt hàm fit tại đây")
+    # Huấn luyện luân phiên Discriminator (BCE thật/giả) và Generator (Non-Saturating Loss).
+    def fit(self, X_real, epochs=60, batch_size=16):
+        X_real = np.asarray(X_real, dtype=float)
+        n = X_real.shape[0]
+        for _ in range(epochs):
+            for _ in range(self.d_steps):
+                idx = self.rng.integers(0, n, size=batch_size)
+                x_r = X_real[idx]
+                z = self.rng.normal(size=(batch_size, self.latent_dim))
+                x_f = self.generate(z)
+                p_r = self.discriminate(x_r)
+                self._backward_seq(self.D, (p_r - 1.0) / batch_size, update=True)
+                p_f = self.discriminate(x_f)
+                self._backward_seq(self.D, p_f / batch_size, update=True)
+
+            z = self.rng.normal(size=(batch_size, self.latent_dim))
+            x_f = self.generate(z)
+            p_f = self.discriminate(x_f)
+            d_x_f = self._backward_seq(self.D, (p_f - 1.0) / batch_size, update=False)
+            self._backward_seq(self.G, d_x_f, update=True)
+        return self
 
 
 if __name__ == "__main__":
-    print(GenerativeAdversarialNetwork())
+    rng = np.random.default_rng(0)
+    X_real = rng.normal(2.0, 0.5, (40, 2))
+    gan = GenerativeAdversarialNetwork(latent_dim=4, data_dim=2, random_state=0).fit(X_real, epochs=40)
+    samples = gan.generate(rng.normal(size=(5, 4)))
+    print("GAN samples shape:", samples.shape, "D(real) mean:", round(float(np.mean(gan.discriminate(X_real))), 3))

@@ -1,25 +1,24 @@
+import math
 import numpy as np
 
 
-# Công cụ tính cận độ phức tạp mẫu (Sample Complexity) và cận tổng quát hóa trong khung lý thuyết PAC & VC-Dimension.
+# Công cụ tính cận độ phức tạp mẫu (Sample Complexity) và khoảng cách tổng quát hóa trong khung PAC & VC-Dimension.
 class PACSampleComplexity:
-    # Khởi tạo sai số tổng quát hóa mục tiêu epsilon và xác suất thất bại delta (độ tin cậy 1 - delta).
+    # Khởi tạo sai số tổng quát hóa mục tiêu epsilon và xác suất thất bại delta.
     def __init__(self, epsilon=0.05, delta=0.05):
         self.epsilon = epsilon
         self.delta = delta
 
-    # Cận mẫu cho không gian giả thuyết hữu hạn |H| trong trường hợp khả thi (Realizable) và bất khả tri (Agnostic).
+    # Tính số mẫu tối thiểu cho lớp giả thuyết hữu hạn |H| trong chế độ Realizable hoặc Agnostic (Hoeffding).
     def finite_hypothesis_bound(self, hypothesis_size, agnostic=True):
-        # Hướng dẫn:
-        # 1. Realizable: ceil((1 / epsilon) * (log(|H|) + log(1 / delta))).
-        # 2. Agnostic (từ Bất đẳng thức Hoeffding + Union Bound): ceil((1 / (2 * epsilon^2)) * (log(2 * |H|) + log(1 / delta))).
-        raise NotImplementedError("Hãy tự cài đặt hàm finite_hypothesis_bound tại đây")
+        if agnostic:
+            return int(math.ceil((1.0 / (2.0 * self.epsilon ** 2)) * (math.log(2.0 * hypothesis_size) + math.log(1.0 / self.delta))))
+        return int(math.ceil((1.0 / self.epsilon) * (math.log(hypothesis_size) + math.log(1.0 / self.delta))))
 
-    # Cận lỗi tổng quát hóa VC cho lớp giả thuyết vô hạn có chiều Vapnik-Chervonenkis d_vc trên N mẫu.
+    # Tính cận trên khoảng cách tổng quát hóa theo chiều VC (Bổ đề Sauer-Shelah) trên n_samples mẫu.
     def vc_generalization_gap(self, vc_dim, n_samples):
-        # Hướng dẫn:
-        # 1. Áp dụng bổ đề Sauer-Shelah: trả về sqrt((8 / N) * (d_vc * log(2 * e * N / d_vc) + log(4 / delta))).
-        raise NotImplementedError("Hãy tự cài đặt hàm vc_generalization_gap tại đây")
+        term = vc_dim * math.log(max(2.0 * math.e * n_samples / max(vc_dim, 1), 1.0)) + math.log(4.0 / self.delta)
+        return float(math.sqrt((8.0 / n_samples) * max(term, 0.0)))
 
 
 # Bộ ước lượng Monte Carlo cho Độ phức tạp Rademacher Thực nghiệm R_hat_S(H) phụ thuộc trực tiếp vào mẫu dữ liệu.
@@ -29,15 +28,18 @@ class EmpiricalRademacherEstimator:
         self.n_trials = n_trials
         self.random_state = random_state
 
-    # Ước lượng R_hat_S(H) = E_sigma[sup_{h in H} (1/N) sum_i sigma_i h(x_i)] từ ma trận đầu ra H_outputs (M_hyp, N).
+    # Ước lượng R_hat_S(H) = E_sigma[sup_{h in H} (1/N) sum_i sigma_i h(x_i)] từ ma trận đầu ra (M_hyp, N).
     def estimate(self, hypothesis_outputs):
-        # Hướng dẫn:
-        # 1. Lấy kích thước (M, N) = hypothesis_outputs.shape.
-        # 2. Lặp self.n_trials lần: rút vector sigma ngẫu nhiên đều trong {-1, +1}^N,
-        #    tính giá trị tương quan cực đại np.max((hypothesis_outputs @ sigma) / N).
-        # 3. Trả về trung bình cộng qua n_trials lượt rút (cộng cận tổng quát hóa 2*R_hat + 3*sqrt(log(2/delta)/(2N))).
-        raise NotImplementedError("Hãy tự cài đặt hàm estimate tại đây")
+        H = np.asarray(hypothesis_outputs, dtype=float)
+        n = H.shape[1]
+        rng = np.random.default_rng(self.random_state)
+        sigmas = rng.choice([-1.0, 1.0], size=(n, self.n_trials))
+        corrs = (H @ sigmas) / n
+        return float(np.mean(np.max(corrs, axis=0)))
 
 
 if __name__ == "__main__":
-    print(PACSampleComplexity(), EmpiricalRademacherEstimator())
+    pac = PACSampleComplexity(epsilon=0.05, delta=0.05)
+    print("PAC Finite (Agnostic):", pac.finite_hypothesis_bound(1000), "VC gap:", round(pac.vc_generalization_gap(5, 2000), 4))
+    H_out = np.random.default_rng(0).choice([-1.0, 1.0], size=(20, 100))
+    print("Empirical Rademacher:", round(EmpiricalRademacherEstimator(200, 0).estimate(H_out), 4))

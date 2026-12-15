@@ -1,9 +1,15 @@
 import numpy as np
+from algorithms.base import BaseEstimator, PredictorMixin
 
 
-# Thuật toán Coordinate Descent giải bài toán hồi quy Lasso dùng toán tử Soft-Thresholding.
-class CoordinateDescent:
-    # Khởi tạo hệ số phạt L1 alpha, số vòng lặp tối đa và ngưỡng hội tụ.
+# Toán tử ngưỡng mềm Soft-Thresholding nghiệm đóng cho phạt chuẩn L1.
+def soft_threshold(z, gamma):
+    return np.sign(z) * np.maximum(np.abs(z) - gamma, 0.0)
+
+
+# Hồi quy Lasso tối ưu bằng Coordinate Descent với cập nhật phần dư O(N) mỗi tọa độ.
+class CoordinateDescent(BaseEstimator, PredictorMixin):
+    # Khởi tạo hệ số phạt L1 alpha, số vòng lặp tối đa và ngưỡng dừng.
     def __init__(self, alpha=0.1, max_iters=1000, tol=1e-5):
         self.alpha = alpha
         self.max_iters = max_iters
@@ -11,34 +17,43 @@ class CoordinateDescent:
         self.weights_ = None
         self.bias_ = 0.0
 
-    # Toán tử ngưỡng mềm S(z, gamma) = sign(z) * max(|z| - gamma, 0).
-    def _soft_threshold(self, z, gamma):
-        # Hướng dẫn:
-        # 1. Trả về np.sign(z) * np.maximum(np.abs(z) - gamma, 0.0).
-        raise NotImplementedError("Hãy tự cài đặt hàm _soft_threshold tại đây")
-
-    # Cập nhật tuần tự từng tọa độ w_j kết hợp cập nhật phần dư r trong O(N) mỗi tọa độ.
+    # Cập nhật tuần tự từng tọa độ trọng số theo toán tử Soft-Thresholding.
     def fit(self, X, y):
-        # Hướng dẫn:
-        # 1. Khởi tạo w = zeros(d), bias = mean(y) và phần dư r = y - bias - X @ w.
-        # 2. Tính trước tổng bình phương từng cột z_j = sum(X[:, j]**2).
-        # 3. Lặp qua từng tọa độ j = 0..d-1:
-        #    a. Cộng trả đóng góp cũ vào phần dư: r += X[:, j] * w[j].
-        #    b. Tính rho_j = X[:, j]^T r và cập nhật w_new = _soft_threshold(rho_j, N * alpha) / z_j.
-        #    c. Trừ đóng góp mới khỏi phần dư: r -= X[:, j] * w_new.
-        # 4. Kiểm tra max|w_new - w_old| < self.tol để dừng sớm.
-        raise NotImplementedError("Hãy tự cài đặt hàm fit tại đây")
+        X = np.asarray(X, dtype=float)
+        y = np.asarray(y, dtype=float).ravel()
+        n, d = X.shape
+        w = np.zeros(d, dtype=float)
+        bias = float(np.mean(y))
+        residual = y - bias
+        col_sq = np.sum(X ** 2, axis=0)
 
-    # Dự đoán giá trị đầu ra tuyến tính X @ weights_ + bias_.
+        for _ in range(self.max_iters):
+            w_prev = w.copy()
+            for j in range(d):
+                if col_sq[j] < 1e-12:
+                    continue
+                residual += X[:, j] * w[j]
+                rho = float(np.dot(X[:, j], residual))
+                w[j] = soft_threshold(rho, n * self.alpha) / col_sq[j]
+                residual -= X[:, j] * w[j]
+            bias_delta = float(np.mean(residual))
+            bias += bias_delta
+            residual -= bias_delta
+            if np.max(np.abs(w - w_prev)) < self.tol:
+                break
+
+        self.weights_ = w
+        self.bias_ = bias
+        return self
+
+    # Dự đoán giá trị đầu ra tuyến tính.
     def predict(self, X):
-        # Hướng dẫn:
-        # 1. Trả về X @ self.weights_ + self.bias_.
-        raise NotImplementedError("Hãy tự cài đặt hàm predict tại đây")
+        return np.asarray(X, dtype=float) @ self.weights_ + self.bias_
 
 
-# Thuật toán Proximal Gradient Descent (ISTA / FISTA) cho hàm mục tiêu lồi tách f(w) + g(w).
+# Thuật toán Proximal Gradient Descent (ISTA / FISTA) tối ưu hóa hàm lồi tách f(w) + l1_reg * ||w||_1.
 class ProximalGradientDescent:
-    # Khởi tạo bước học lr (<= 1/L), hệ số phạt L1, cờ tăng tốc Nesterov FISTA và số vòng lặp.
+    # Khởi tạo bước học, hệ số phạt L1, cờ tăng tốc FISTA, số vòng lặp và ngưỡng dừng.
     def __init__(self, lr=0.01, l1_reg=0.1, accelerated=True, max_iters=1000, tol=1e-6):
         self.lr = lr
         self.l1_reg = l1_reg
@@ -46,23 +61,28 @@ class ProximalGradientDescent:
         self.max_iters = max_iters
         self.tol = tol
 
-    # Toán tử gần (Proximal Operator) cho chuẩn L1: prox_{gamma * ||.||_1}(v).
-    def _prox_l1(self, v, gamma):
-        # Hướng dẫn:
-        # 1. Áp dụng Soft-Thresholding từng phần tử: np.sign(v) * np.maximum(np.abs(v) - gamma, 0.0).
-        raise NotImplementedError("Hãy tự cài đặt hàm _prox_l1 tại đây")
-
-    # Tối ưu f(w) + l1_reg * ||w||_1 bằng ISTA hoặc FISTA với chuỗi quán tính t_{k+1}.
+    # Cực tiểu hóa f(w) + l1_reg * ||w||_1 với grad_f là đạo hàm phần trơn.
     def minimize(self, w_init, grad_f):
-        # Hướng dẫn:
-        # 1. Khởi tạo w = y = w_init.copy() và t = 1.0.
-        # 2. Mỗi vòng: tính bước gradient mượt v = y - lr * grad_f(y),
-        #    rồi chiếu qua toán tử gần w_next = _prox_l1(v, lr * l1_reg).
-        # 3. Nếu accelerated=True (FISTA): t_next = (1 + sqrt(1 + 4*t^2)) / 2,
-        #    y = w_next + ((t - 1) / t_next) * (w_next - w). Ngược lại y = w_next.
-        # 4. Dừng sớm khi ||w_next - w||_2 < self.tol và trả về w_next.
-        raise NotImplementedError("Hãy tự cài đặt hàm minimize tại đây")
+        w = np.array(w_init, dtype=float, copy=True)
+        y = w.copy()
+        t = 1.0
+        for _ in range(self.max_iters):
+            w_next = soft_threshold(y - self.lr * np.asarray(grad_f(y), dtype=float), self.lr * self.l1_reg)
+            if np.linalg.norm(w_next - w) < self.tol:
+                return w_next
+            if self.accelerated:
+                t_next = 0.5 * (1.0 + np.sqrt(1.0 + 4.0 * t * t))
+                y = w_next + ((t - 1.0) / t_next) * (w_next - w)
+                t = t_next
+            else:
+                y = w_next
+            w = w_next
+        return w
 
 
 if __name__ == "__main__":
-    print(CoordinateDescent(), ProximalGradientDescent())
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(80, 4))
+    y = 3.0 * X[:, 0] - 2.0 * X[:, 2] + 0.1 * rng.normal(size=80)
+    cd = CoordinateDescent(alpha=0.1).fit(X, y)
+    print("CoordinateDescent weights:", np.round(cd.weights_, 3))
